@@ -48,7 +48,7 @@ func _initialize() -> void:
 	_save("flip_down", _flip(false), -25.0)
 	_save("crumble", _crumble(), -24.0)
 	_save("crumble_back", _crumble_back(), -33.0)
-	_save("death", _death(), -14.0)
+	_save("death", _death(), -20.0)  # era -14: alta e estourada (playtest)
 	_save("respawn", _respawn(), -28.0)
 	_save("checkpoint", _checkpoint(), -20.0)
 	_save("goal", _goal(), -16.0)
@@ -154,16 +154,17 @@ func _crumble_back() -> PackedFloat32Array:
 	return out
 
 
-## Morte: estalo + crunch + um grave caindo. Curta (0,45 s, como o tempo até renascer):
-## morrer aqui é barato e acontece muito, então não pode cansar.
+## Morte: um baque abafado e um "ô-ôu" caindo (mi, depois dó escorregando para baixo).
+## Triste, não irritante: sem estalo, sem crunch, sem saturar, e com os agudos cortados.
+## Antes era a mais alta do jogo e soava estourada; quem morre 16 vezes numa corrida ouve
+## isso 16 vezes. Termina antes de 0,6 s (o renascer toca em 0,45 s por cima da cauda).
 func _death() -> PackedFloat32Array:
-	var out := _buffer(0.55)
-	_add_click(out, 0.0, 2000.0, 0.005, 1.0)
-	_add_noise_burst(out, 0.0, 1800.0, 0.09, 2.2)
-	_add_crackle(out, 0.01, 0.15, 1500.0, 14, 0.8)
-	_add_glide(out, 0.0, 440.0, 90.0, 0.35, 0.12, 0.45)
-	_add_bell(out, 0.0, 690.0, 2.37, 0.06, 0.2)
-	_saturate(out, 2.2)
+	var out := _buffer(0.6)
+	_add_noise_burst(out, 0.0, 600.0, 0.04, 0.5)  # baque abafado (o corpo caindo)
+	_add_glide(out, 0.0, 150.0, 75.0, 0.12, 0.06, 0.5)  # peso do baque
+	_add_glide(out, 0.03, E4, E4 * 0.985, 0.1, 0.08, 0.32)  # "ô"
+	_add_glide(out, 0.16, C4, C4 * 0.93, 0.3, 0.14, 0.38)  # "ôu", afundando
+	_lowpass(out, 2200.0)
 	return out
 
 

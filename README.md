@@ -247,7 +247,7 @@ pelo autoload `Sfx`. Nenhum arquivo de fora.
 | gravidade | entrar / sair da zona roxa | -25 | "fwoom" subindo ou descendo, com poeira roxa |
 | desmoronar | pisar no bloco | -24 | **aviso**: estalos cada vez mais densos durante o tremor e o "crunch" no instante da queda |
 | bloco volta | bloco reaparece | -33 | "plop" baixinho |
-| morte | morrer | -14 | o mais forte; curto (0,55 s), porque morrer aqui é barato e frequente |
+| morte | morrer | -20 | baque abafado + "ô-ôu" caindo (mi, dó afundando). Era -14, com estalo e crunch saturados: na 1ª corrida (16 mortes) você achou "alto, estourado, irritante" e pediu triste. Agora 8 dB mais baixo, sem agudos ríspidos (presença 24% → 0%) |
 | renascer | voltar ao checkpoint | -28 | ar subindo |
 | checkpoint | pegar a bandeira | -20 | duas notas subindo |
 | chegada | entrar na porta | -16 | arpejo de dó maior |
@@ -264,7 +264,7 @@ os mais baixos.
 1. Pulo e aterrissagem: depois de 1 minuto pulando, **cansam / ok / some**?
 2. Mola alta x mola normal: dá para saber de olhos fechados qual foi? **sim / não**
 3. Bloco que desmorona: o "crunch" cai junto com o bloco? **junto / antes / depois**
-4. Morte: **alta demais / certa / baixa**?
+4. Morte: **alta demais / certa / baixa**? (1ª resposta: alta e estourada; refeita, ouvir de novo)
 5. Portal: as cores soam diferentes? **sim / não / nem reparei**
 
 ## Menu, tempo e recorde (marco 6)
