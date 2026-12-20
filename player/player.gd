@@ -13,6 +13,7 @@ extends CharacterBody2D
 signal jumped
 signal landed(fall_speed: float)  # velocidade da queda no impacto (px/s)
 signal bounced(high: bool)
+signal bonked
 
 const TILE: float = 32.0
 const NEVER: int = -1_000_000  # "faz muito tempo": nenhuma janela de ajuda está aberta
@@ -215,6 +216,7 @@ func _physics_process(delta: float) -> void:
 	vy = velocity.y * gravity_sign
 	if is_on_ceiling() and vy < 0.0:
 		vy = 0.0  # bateu a cabeça: acaba a subida
+		bonked.emit()
 	vy = minf(vy + gravity * delta * 0.5, _max_fall)
 	velocity.y = vy * gravity_sign
 

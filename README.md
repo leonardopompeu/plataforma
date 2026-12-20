@@ -230,6 +230,42 @@ Mude **um** valor por vez, dobrando ou dividindo, e pule pela sala:
 - Câmera: `look_ahead_tiles` → **0** e corra pela fase. Deu para ver os espinhos chegando a tempo?
 - Câmera: `follow_speed_y` → **20** e `fall_follow_tiles` → **0**: a tela segue cada pulo. Enjoa?
 
+## O som (marco 5)
+
+18 sons feitos por síntese em `tools/gerar_sons.gd` (as peças vieram dos jogos 01 e 02), tocados
+pelo autoload `Sfx`. Nenhum arquivo de fora.
+
+| Som | Quando | Volume | Por quê |
+|---|---|---|---|
+| pulo (3 versões) | cada pulo | -27 | o mais frequente: baixo, curto, "fup" de ar subindo |
+| aterrissagem (3) | cada pouso | -26, menos em quedas pequenas | queda grande = mais alto e mais grave, e um tranco na câmera |
+| cabeçada | bater no teto | -28 | "toc" seco |
+| mola | mola normal | -21 | "boing" |
+| mola alta | segurando o pulo | -18 | o mesmo "boing", mais grave, longo, com ar subindo: mais forte da mesma família |
+| portal | atravessar | -21 | o tom muda com a cor do par (dó, mi, sol, dó de cima) |
+| gravidade | entrar / sair da zona roxa | -25 | "fwoom" subindo ou descendo, com poeira roxa |
+| desmoronar | pisar no bloco | -24 | **aviso**: estalos cada vez mais densos durante o tremor e o "crunch" no instante da queda |
+| bloco volta | bloco reaparece | -33 | "plop" baixinho |
+| morte | morrer | -14 | o mais forte; curto (0,55 s), porque morrer aqui é barato e frequente |
+| renascer | voltar ao checkpoint | -28 | ar subindo |
+| checkpoint | pegar a bandeira | -20 | duas notas subindo |
+| chegada | entrar na porta | -16 | arpejo de dó maior |
+
+**Medido sem ouvir** (`audio_check.py` da skill game-audio): nenhum som com estalo, DC ou cauda
+muda; a aterrissagem tinha metade da energia abaixo de 150 Hz (some em caixinha de notebook) e
+subiu; morte, gravidade e cabeçada soavam como "bipe" e ganharam ruído; o primeiro estalo do bloco
+demorava 148 ms e agora é imediato. Ainda acusam "tonal" a cabeçada (rara), a mola alta (o "boing"
+afinado é o próprio som) e as notas de checkpoint e chegada (de propósito, são música). O robô
+mede quantas vezes cada um toca: pulo 11 e aterrissagem 10 por minuto, os mais frequentes, e são
+os mais baixos.
+
+**Ninguém ouviu ainda.** Lista de escuta (2 minutos, responda com uma palavra):
+1. Pulo e aterrissagem: depois de 1 minuto pulando, **cansam / ok / some**?
+2. Mola alta x mola normal: dá para saber de olhos fechados qual foi? **sim / não**
+3. Bloco que desmorona: o "crunch" cai junto com o bloco? **junto / antes / depois**
+4. Morte: **alta demais / certa / baixa**?
+5. Portal: as cores soam diferentes? **sim / não / nem reparei**
+
 ## Testes
 
 ```bash
@@ -257,6 +293,8 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 | `level/crumble_block.gd` | o bloco que desmorona (treme, cai, volta) |
 | `level/goal.gd` | a saída da fase |
 | `level/portal.gd` | o portal: quem entra, para onde sai, com que velocidade |
+| `audio/sfx.gd` | o tocador de sons (autoload `Sfx`): versões, variação de tom, limite de vozes |
+| `tools/gerar_sons.gd` | gera os 18 sons em `sfx/` (rode e depois importe) |
 | `level/gravity_field.gd` | o desenho das zonas roxas |
 | `level/tiles.tres`, `art/tiles.png` | TileSet e arte dos blocos (gerados) |
 | `levels/*.txt` | as fases (`fase_1` a `fase_8`, mais `fase_teste` e `sala_testes`) |
@@ -282,7 +320,8 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
   tudo (fases 6 a 8). O robô termina as oito com ±6 px de erro e confirma as lições (pulo curto, não
   parar na ponte, velocidade no portal, pulo invertido, e que o jeito óbvio da fase 7 falha).
   **Falta o principal:** ver alguém que nunca jogou passar por elas (marco 7).
-- [ ] **5. Som e juice** do pulo, da aterrissagem e da morte.
+- [x] **5. Som e juice:** 18 sons sintetizados e medidos (veja "O som"), poeira ao virar a
+  gravidade, renascer e bater a cabeça, tranco na câmera na queda grande. Falta **ouvir**: lista de escuta.
 - [ ] **6. Menu, fim e tempo** de cada fase.
 - [ ] **7. Playtest silencioso:** a 2ª metade da pergunta.
 - [ ] **8. Build** Linux e Windows.

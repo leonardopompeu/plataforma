@@ -74,6 +74,17 @@ func _run() -> void:
 			print("        ", line)
 		if not all_ok:
 			_failures += 1
+	# Quantas vezes cada som tocou nas rotas (as 8 fases, 3 vezes cada), por minuto de jogo.
+	var minutes: float = Engine.get_physics_frames() / 60.0 / 60.0
+	var counts: Array = []
+	for sound_name: String in Sfx.play_counts:
+		counts.append([Sfx.play_counts[sound_name], sound_name])
+	counts.sort()
+	counts.reverse()
+	var line: PackedStringArray = []
+	for entry: Array in counts:
+		line.append("%s %.0f" % [entry[1], entry[0] / minutes])
+	print("\nSons por minuto nas rotas: ", ", ".join(line))
 	await _check_lessons()
 	await _check_lazy()
 	print("\n%s" % ("TODAS AS FASES TÊM SOLUÇÃO E AS LIÇÕES SÃO NECESSÁRIAS" if _failures == 0 else "%d FASE(S) COM PROBLEMA" % _failures))

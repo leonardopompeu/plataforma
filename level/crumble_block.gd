@@ -51,6 +51,7 @@ func _physics_process(delta: float) -> void:
 			if _stood_on():
 				state = State.SHAKING
 				_timer = shake_sec
+				Sfx.play("crumble")  # o som dura o tremor e termina no "crunch" da queda
 		State.SHAKING:
 			_timer -= delta
 			if _timer <= 0.0:
@@ -65,6 +66,7 @@ func _physics_process(delta: float) -> void:
 				state = State.SOLID
 				_shape.set_deferred("disabled", false)
 				_pop = 0.0
+				Sfx.play("crumble_back", -4.0)
 	_pop = minf(_pop + delta * 6.0, 1.0)
 	queue_redraw()
 
