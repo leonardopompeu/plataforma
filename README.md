@@ -123,9 +123,35 @@ onde errar não custa nada, **desenvolver** com um pouco de pressão, uma **revi
 | 2 | mola (`M`) | uma mola sozinha no chão | mola antes de um muro de 6 (o pulo sobe 3,5) | penhasco que só a mola alcança | **molas sobre um mar de espinhos**; torre até a saída |
 | 3 | desmorona (`D`) | ponte sobre um buraco **raso** | ponte longa sobre o vazio: não pare | degraus que desmoronam, subindo | ilhas sobre o vazio; mola até uma plataforma que desmorona |
 
+### Fases 4 e 5: portais e gravidade invertida (pedido depois da 1ª partida)
+
+| Fase | Ideia | Apresentar | Desenvolver | Reviravolta | Testar |
+|---|---|---|---|---|---|
+| 4 | portal (`1`-`4`) | muro fechado até o teto, com um portal laranja de cada lado | buraco-portal no chão que te põe no alto de um paredão de 8 | **cair num poço e sair voando** pela parede da torre, por cima de um cânion | portal no chão que te solta do teto, em cima da prateleira da saída |
+| 5 | zona roxa (`~`) | zona do chão ao teto antes de um muro de 10: você cai para o teto e passa por cima | pule para dentro da zona sobre um chão de espinhos; espinhos no teto viram "chão" | **duas zonas com um vão**: cai da 1ª e a 2ª te pega antes dos espinhos | portal que te solta dentro de uma zona, sobre um buraco sem fundo |
+
+**A regra do portal:** a velocidade **para dentro** de um portal vira velocidade **para fora** do par,
+na direção para onde ele aponta. Cair de 13 blocos num portal de chão = sair voando de lado a
+20 blocos/s. O movimento de lado se mantém quando faz sentido (chão para chão continua "indo para a
+direita"). Saindo de um portal de chão, você sai com força para subir ao menos 1,5 bloco: senão
+cairia de volta no mesmo buraco, indo e voltando. No ar, mais rápido que a corrida, só o "ar" freia
+(`air_drag_tiles`), senão o controle normal mataria o embalo em 0,05 s.
+
+**Gravidade invertida sem reescrever o controle:** o personagem pensa em "para cima em relação aos
+pés" (`gravity_sign`). Toda a física do pulo é a mesma, só multiplicada pelo sinal; os 30 testes do
+pulo e o robô das fases 1 a 3 continuaram passando sem mudar nada. O pulo de cabeça para baixo
+desce exatamente 3,5 blocos (testado). O desenho gira em ~0,1 s, em vez de virar de uma vez.
+
+**Problemas que o robô achou nas fases novas:** um portal apagado por engano (o jogo acusa: "portal 2
+só aparece em 1 lugar"); chão curto demais entre o muro e os espinhos para pular para a zona;
+e de novo a **armadilha cega**, agora de cabeça para baixo: quem pulava para dentro da zona "caía" no
+teto bem em cima dos espinhos do teto.
+
 **Como se lê sem texto:** espinho é vermelho e pontudo; mola é amarela com uma mola desenhada;
 o bloco que desmorona é de outra cor e **rachado**, e **treme** quando você pisa (0,5 s de aviso);
-a saída é a única coisa que brilha. Bandeiras ficam verdes quando você passa.
+a saída é a única coisa que brilha. Bandeiras ficam verdes quando você passa. Portal: buraco
+escuro com uma boca colorida que brilha para o lado aberto; o par tem a mesma cor. Zona roxa:
+setinhas subindo devagar o tempo todo, mesmo sem ninguém dentro.
 
 ### O que o robô encontrou (e você não precisou sofrer)
 
@@ -184,8 +210,10 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 | `level/checkpoint.gd` | a bandeira |
 | `level/crumble_block.gd` | o bloco que desmorona (treme, cai, volta) |
 | `level/goal.gd` | a saída da fase |
+| `level/portal.gd` | o portal: quem entra, para onde sai, com que velocidade |
+| `level/gravity_field.gd` | o desenho das zonas roxas |
 | `level/tiles.tres`, `art/tiles.png` | TileSet e arte dos blocos (gerados) |
-| `levels/*.txt` | as fases (`fase_1` a `fase_3`, mais `fase_teste` e `sala_testes`) |
+| `levels/*.txt` | as fases (`fase_1` a `fase_5`, mais `fase_teste` e `sala_testes`) |
 | `camera/follow_camera.gd` | câmera que olha à frente e não pula junto |
 | `fx/dust.gd` | poeirinha ao pular, aterrissar e morrer |
 | `ui/debug_overlay.gd` | F1: números e rastro do pulo |
@@ -203,8 +231,9 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
   à frente e vertical quieta, espinhos justos, morte rápida e bandeiras. Teste automático: 30 de 30.
   **Para a build (marco 8):** os `.txt` não são recursos do Godot; incluir `levels/*.txt` no
   `include_filter` da exportação, senão as fases não vão junto.
-- [x] **4. Três fases que ensinam sem texto:** pular, mola e bloco que desmorona (veja acima).
-  O robô termina as três com ±6 px de erro e confirma que as lições são necessárias.
+- [x] **4. Fases que ensinam sem texto:** pular, mola, bloco que desmorona, e depois da sua
+  partida, **portais** e **gravidade invertida** (fases 4 e 5). O robô termina as cinco com ±6 px de
+  erro e confirma as lições (pulo curto, não parar na ponte, velocidade no portal, pulo invertido).
   **Falta o principal:** ver alguém que nunca jogou passar por elas (marco 7).
 - [ ] **5. Som e juice** do pulo, da aterrissagem e da morte.
 - [ ] **6. Menu, fim e tempo** de cada fase.

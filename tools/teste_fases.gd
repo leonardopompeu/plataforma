@@ -27,6 +27,12 @@ const ROUTES: Dictionary = {
 		[38.6, 0], [41.6, 0], [45.6, 0], [57.6, 10], [62.6, 10], [67.6, 10], [72.6, 10],
 		[96.4, 0], [113.6, 0],
 	],
+	"res://levels/fase_4.txt": [
+		[49.6, 0], [53.6, 0],
+	],
+	"res://levels/fase_5.txt": [
+		[29.5, 0], [37.6, 0], [43.6, 0], [52.5, 0],
+	],
 }
 
 var _failures: int = 0
@@ -76,6 +82,44 @@ func _check_lessons() -> void:
 			main.deaths == 1)
 	main.queue_free()
 	await _frames(2)
+
+	# Fase 4: o voo do portal depende da velocidade. Cair do topo do poço atravessa o cânion
+	# (o robô já provou); entrar DEVAGAR (encostado na boca, quase parado) não atravessa.
+	# (Cair 1 bloco só já dá 459 px/s e atravessa: a gravidade da queda é forte.)
+	main = await _open("res://levels/fase_4.txt")
+	main.player.reset_at(Vector2(63.0 * TILE, 27.0 * TILE - 21.0))
+	await _frames(120)
+	_lesson("fase 4: entrando devagar no portal do poço -> mortes = %d (tem que cair no cânion)"
+			% main.deaths, main.deaths == 1)
+	main.queue_free()
+	await _frames(2)
+
+	# Fase 5: de cabeça para baixo, o pulo tem a mesma altura (3,5 blocos, agora para baixo).
+	main = await _open("res://levels/fase_5.txt")
+	var player: Player = main.player
+	player.reset_at(Vector2(14.5 * TILE, 19.0 * TILE))  # dentro da 1ª zona roxa
+	await _frames(60)
+	var ceiling_y: float = player.global_position.y
+	var on_ceiling: bool = player.is_on_floor() and player.gravity_sign < 0.0
+	Input.action_press("jump")
+	var lowest: float = ceiling_y
+	for i in 40:
+		await _frames(1)
+		lowest = maxf(lowest, player.global_position.y)
+	Input.action_release("jump")
+	_lesson("fase 5: na zona roxa ficou de pé no teto (%s) e o pulo desceu %.2f blocos (alvo 3,50)"
+			% ["sim" if on_ceiling else "não", (lowest - ceiling_y) / TILE],
+			on_ceiling and absf((lowest - ceiling_y) / TILE - 3.5) < 0.1)
+	main.queue_free()
+	await _frames(2)
+
+
+func _open(path: String) -> Main:
+	Main.level_path = path
+	var main: Main = load("res://main.tscn").instantiate()
+	add_child(main)
+	await _frames(5)
+	return main
 
 
 func _lesson(text: String, ok: bool) -> void:

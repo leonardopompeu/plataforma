@@ -75,7 +75,8 @@ func _stood_on() -> bool:
 		return false
 	for i in _player.get_slide_collision_count():
 		var hit: KinematicCollision2D = _player.get_slide_collision(i)
-		if hit.get_collider() == self and hit.get_normal().y < -0.5:
+		# "De pé" = a normal aponta para cima DOS PÉS (vale com a gravidade invertida também).
+		if hit.get_collider() == self and hit.get_normal().dot(_player.up_direction) > 0.5:
 			return true
 	return false
 

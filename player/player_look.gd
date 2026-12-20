@@ -18,22 +18,28 @@ const COLOR_EYE := Color(0.1, 0.08, 0.12)
 @export var recover_speed: float = 14.0
 
 @onready var _player: Player = get_parent()
+var _squash: Vector2 = Vector2.ONE  # achatar/esticar, sem a virada
+var _flip: float = 1.0  # 1 de pé, -1 de cabeça para baixo (vira girando, não de uma vez)
 
 
 func _ready() -> void:
-	_player.jumped.connect(func() -> void: scale = jump_stretch)
-	_player.bounced.connect(func() -> void: scale = jump_stretch * Vector2(0.9, 1.15))
+	_player.jumped.connect(func() -> void: _squash = jump_stretch)
+	_player.bounced.connect(func() -> void: _squash = jump_stretch * Vector2(0.9, 1.15))
 	_player.landed.connect(_on_landed)
 
 
 func _on_landed(fall_speed: float) -> void:
 	# Queda mais forte = achata mais (0 a 1: de uma queda à toa até a queda máxima).
 	var strength: float = clampf(fall_speed / (_player.max_fall_tiles * Player.TILE), 0.2, 1.0)
-	scale = Vector2.ONE.lerp(land_squash, strength)
+	_squash = Vector2.ONE.lerp(land_squash, strength)
 
 
 func _process(delta: float) -> void:
-	scale = scale.lerp(Vector2.ONE, 1.0 - exp(-recover_speed * delta))
+	_squash = _squash.lerp(Vector2.ONE, 1.0 - exp(-recover_speed * delta))
+	# Gravidade invertida: os pés vão para cima. O desenho gira até lá em ~0,1 s.
+	_flip = move_toward(_flip, _player.gravity_sign, delta * 12.0)
+	position = Vector2(0.0, 20.0 * _flip)
+	scale = Vector2(_squash.x, _squash.y * _flip)
 	queue_redraw()
 
 

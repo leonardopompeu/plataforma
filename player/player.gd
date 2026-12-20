@@ -46,6 +46,12 @@ const NEVER: int = -1_000_000  # "faz muito tempo": nenhuma janela de ajuda est�
 @export var decel_time_sec: float = 0.05
 ## No ar, a aceleração vale isto × a do chão (1 = controle total no ar).
 @export var air_control: float = 0.65
+## Saindo de um portal mais rápido que a corrida: quanto o ar freia (blocos/s, por segundo).
+@export var air_drag_tiles: float = 12.0
+
+## 1 = gravidade normal (para baixo); -1 = invertida (para cima). Quem muda é a Main,
+## pela zona roxa da fase.
+var gravity_sign: float = 1.0
 
 ## Contador de ticks de física deste jogador (os testes leem).
 var tick: int = 0
@@ -90,6 +96,7 @@ func _recalc() -> void:
 func reset_at(where: Vector2) -> void:
 	global_position = where
 	velocity = Vector2.ZERO
+	gravity_sign = 1.0
 	_last_ground_tick = NEVER
 	_last_press_tick = NEVER
 	_jump_start_tick = NEVER
@@ -99,7 +106,7 @@ func reset_at(where: Vector2) -> void:
 ## Mola: joga para cima até height_tiles de altura (mesma conta do pulo: v = raiz(2·g·h)).
 ## Fecha as janelas de pulo, senão um pulo "guardado" no buffer trocaria a mola por um pulo menor.
 func bounce(height_tiles: float) -> void:
-	velocity.y = -sqrt(2.0 * _rise_gravity * height_tiles * TILE)
+	velocity.y = -sqrt(2.0 * _rise_gravity * height_tiles * TILE) * gravity_sign
 	_last_ground_tick = NEVER
 	_last_press_tick = NEVER
 	_bouncing = true
@@ -126,10 +133,15 @@ func buffer_ticks() -> int:
 func _physics_process(delta: float) -> void:
 	_recalc()
 	tick += 1
+	# Gravidade invertida (fase 5): tudo abaixo é escrito em "para cima em relação aos pés".
+	# vy é a velocidade vertical LOCAL: negativa = subindo (se afastando do chão), seja o chão
+	# o de verdade ou o teto. Com a gravidade normal, vy é igual a velocity.y.
+	up_direction = Vector2(0.0, -gravity_sign)
+	var vy: float = velocity.y * gravity_sign
 
 	# 1. Anota QUANDO aconteceu: o último tick no chão e o último aperto do pulo.
 	#    (Só conta "no chão" se não está subindo: no tick do pulo ainda pode estar encostado.)
-	if is_on_floor() and velocity.y >= 0.0:
+	if is_on_floor() and vy >= 0.0:
 		_last_ground_tick = tick
 	if Input.is_action_just_pressed("jump"):
 		_last_press_tick = tick
@@ -138,17 +150,17 @@ func _physics_process(delta: float) -> void:
 	#    há pouco (coyote). Gasta as duas, para não pular duas vezes com um aperto.
 	var held: bool = Input.is_action_pressed("jump")
 	if tick - _last_press_tick <= buffer_ticks() and tick - _last_ground_tick <= coyote_ticks():
-		velocity.y = _jump_velocity
+		vy = _jump_velocity
 		_last_press_tick = NEVER
 		_last_ground_tick = NEVER
 		if not held:
-			velocity.y *= jump_cut  # apertou e soltou antes de tocar o chão: pulo curto
+			vy *= jump_cut  # apertou e soltou antes de tocar o chão: pulo curto
 		_jump_start_y = global_position.y
 		_jump_top_y = global_position.y
 		_jump_start_tick = tick
 		jumped.emit()
-	elif Input.is_action_just_released("jump") and velocity.y < 0.0 and not _bouncing:
-		velocity.y *= jump_cut  # soltou subindo: corta o pulo
+	elif Input.is_action_just_released("jump") and vy < 0.0 and not _bouncing:
+		vy *= jump_cut  # soltou subindo: corta o pulo
 
 	# 3. Andar. Acelera rápido, para mais rápido ainda, e no ar tem menos controle.
 	var direction: float = Input.get_axis("move_left", "move_right")
@@ -158,28 +170,43 @@ func _physics_process(delta: float) -> void:
 	var rate: float = _run_speed / maxf(time, 0.001)
 	if not is_on_floor():
 		rate *= air_control
-	velocity.x = move_toward(velocity.x, direction * _run_speed, rate * delta)
+	var flying: bool = not is_on_floor() and absf(velocity.x) > _run_speed \
+			and signf(direction) != -signf(velocity.x)
+	if flying:
+		# Mais rápido que a corrida, no ar (saiu de um portal): só o "ar" freia, devagar.
+		# Sem isto, o controle normal mataria o embalo do portal em 0,05 s.
+		velocity.x = move_toward(velocity.x, signf(velocity.x) * _run_speed, air_drag_tiles * TILE * delta)
+	else:
+		velocity.x = move_toward(velocity.x, direction * _run_speed, rate * delta)
 
 	# 4. Gravidade em dois meios-passos (metade antes de mover, metade depois). Assim a
 	#    altura do pulo bate EXATAMENTE com jump_height_tiles; do jeito comum
 	#    (tudo antes de mover) o pulo fica ~5% mais baixo do que o planejado.
-	var gravity: float = _fall_gravity if velocity.y > 0.0 else _rise_gravity
-	velocity.y = minf(velocity.y + gravity * delta * 0.5, _max_fall)
-	if velocity.y >= 0.0:
+	var gravity: float = _fall_gravity if vy > 0.0 else _rise_gravity
+	vy = minf(vy + gravity * delta * 0.5, _max_fall)
+	if vy >= 0.0:
 		_bouncing = false
-	if velocity.y < 0.0:
+	velocity.y = vy * gravity_sign
+	if vy < 0.0:
 		_correct_corner(delta)
-	var fall_speed: float = velocity.y
+	var fall_speed: float = vy
 	move_and_slide()
-	if is_on_ceiling() and velocity.y < 0.0:
-		velocity.y = 0.0  # bateu a cabeça: acaba a subida
-	velocity.y = minf(velocity.y + gravity * delta * 0.5, _max_fall)
+	vy = velocity.y * gravity_sign
+	if is_on_ceiling() and vy < 0.0:
+		vy = 0.0  # bateu a cabeça: acaba a subida
+	vy = minf(vy + gravity * delta * 0.5, _max_fall)
+	velocity.y = vy * gravity_sign
 
 	_track_jump()
 	var on_floor: bool = is_on_floor()
 	if on_floor and not _was_on_floor:
 		landed.emit(fall_speed)
 	_was_on_floor = on_floor
+
+
+## Os pés (meio da sola), qualquer que seja a gravidade.
+func feet() -> Vector2:
+	return global_position + Vector2(0.0, 20.0 * gravity_sign)
 
 
 ## Subindo e a cabeça vai pegar só a QUINA de um bloco? Empurra uns pixels para o lado,
@@ -202,10 +229,10 @@ func _correct_corner(delta: float) -> void:
 func _track_jump() -> void:
 	if _jump_start_tick == NEVER:
 		return
-	if global_position.y < _jump_top_y:
+	if (global_position.y - _jump_top_y) * gravity_sign < 0.0:
 		_jump_top_y = global_position.y
 		# +1: o personagem já se move no próprio tick do pulo.
 		last_jump_apex_sec = (tick - _jump_start_tick + 1) / float(Engine.physics_ticks_per_second)
-	last_jump_height_tiles = (_jump_start_y - _jump_top_y) / TILE
-	if velocity.y >= 0.0 and is_on_floor():
+	last_jump_height_tiles = (_jump_start_y - _jump_top_y) * gravity_sign / TILE
+	if velocity.y * gravity_sign >= 0.0 and is_on_floor():
 		_jump_start_tick = NEVER

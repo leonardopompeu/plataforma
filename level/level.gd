@@ -6,6 +6,8 @@ extends Node2D
 ##   #  bloco sólido          ^  espinho (fica em cima do chão; encostou, morreu)
 ##   v  espinho de teto       M  mola (pisou, voa)
 ##   D  bloco que desmorona   G  saída da fase
+##   1-4  portal (buraco numa parede/chão/teto; o mesmo número aparece em 2 lugares = um par)
+##   ~  zona roxa: gravidade invertida
 ##   S  começo                C  checkpoint (bandeira)
 ##   espaço  ar
 ## Por que texto: dá para ler a fase inteira de uma vez, mudar num editor qualquer, ver as
@@ -40,7 +42,9 @@ var size_tiles: Vector2i
 var checkpoints: Array[Checkpoint] = []
 var crumbles: Array[CrumbleBlock] = []
 var goal: Goal
+var portals: Array[Portal] = []
 var tiles: TileMapLayer
+var _field: Dictionary = {}  # Vector2i -> true: casas de gravidade invertida
 
 
 func load_file(path: String) -> void:
@@ -83,7 +87,76 @@ func load_file(path: String) -> void:
 					spawn = _feet_of(cell)
 				"C":
 					_add_checkpoint(cell)
+				"~":
+					_field[cell] = true
+	_build_portals(rows)
+	if not _field.is_empty():
+		var field := GravityField.new()
+		for cell: Vector2i in _field:
+			field.cells.append(cell)
+		# Espinho no meio de uma zona: pinta a casa dele de roxo também (só o desenho),
+		# senão fica um quadrado escuro atrás do espinho.
+		for y in rows.size():
+			for x in rows[y].length():
+				if rows[y][x] in ["^", "v"] and (_field.has(Vector2i(x - 1, y)) or _field.has(Vector2i(x + 1, y))):
+					field.cells.append(Vector2i(x, y))
+		add_child(field)
 	queue_redraw()
+
+
+## A gravidade está invertida neste ponto?
+func in_field(point: Vector2) -> bool:
+	return _field.has(Vector2i(floori(point.x / TILE), floori(point.y / TILE)))
+
+
+## Junta as casas de cada número em portais (casas vizinhas = um portal de 2 blocos) e
+## liga os dois portais de mesmo número. Para onde aponta: o lado aberto (sem bloco).
+func _build_portals(rows: PackedStringArray) -> void:
+	var by_digit: Dictionary = {}  # "1" -> [portais]
+	var seen: Dictionary = {}
+	for y in rows.size():
+		for x in rows[y].length():
+			var ch: String = rows[y][x]
+			if not ch.is_valid_int() or seen.has(Vector2i(x, y)):
+				continue
+			# A casa e a vizinha (à direita ou embaixo) com o mesmo número formam um portal.
+			var cells: Array[Vector2i] = [Vector2i(x, y)]
+			for next in [Vector2i(x + 1, y), Vector2i(x, y + 1)]:
+				if _char_at(rows, next) == ch:
+					cells.append(next)
+					break
+			for c in cells:
+				seen[c] = true
+			var portal := Portal.new()
+			portal.pair_id = int(ch) - 1
+			portal.rect = Rect2(Vector2(cells[0]) * TILE, (Vector2(cells[-1] - cells[0]) + Vector2.ONE) * TILE)
+			for dir: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				if _is_open(_char_at(rows, cells[0] + dir)):
+					portal.facing = Vector2(dir)
+					break
+			add_child(portal)
+			portals.append(portal)
+			if not by_digit.has(ch):
+				by_digit[ch] = []
+			by_digit[ch].append(portal)
+	for ch: String in by_digit:
+		var pair: Array = by_digit[ch]
+		if pair.size() != 2:
+			push_error("Portal %s: tem que aparecer em exatamente 2 lugares (achei %d)" % [ch, pair.size()])
+			continue
+		pair[0].other = pair[1]
+		pair[1].other = pair[0]
+
+
+func _char_at(rows: PackedStringArray, cell: Vector2i) -> String:
+	if cell.y < 0 or cell.y >= rows.size() or cell.x < 0 or cell.x >= rows[cell.y].length():
+		return " "
+	return rows[cell.y][cell.x]
+
+
+## Dá para estar nesta casa? (ar, zona roxa, bandeira, começo, saída)
+func _is_open(ch: String) -> bool:
+	return ch in [" ", "~", "S", "C", "G"]
 
 
 ## A fase inteira em pixels (a câmera não mostra nada fora disto).

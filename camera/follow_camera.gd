@@ -53,13 +53,16 @@ func _physics_process(delta: float) -> void:
 	var tile: float = Player.TILE
 	if absf(_player.velocity.x) > 1.0:
 		_look = lerpf(_look, _player.facing * look_ahead_tiles * tile, 1.0 - exp(-look_ahead_speed * delta))
+	# Com a gravidade invertida, "cair" é subir na tela: tudo vezes o sinal.
+	var sign_y: float = _player.gravity_sign
 	var y: float = _player.global_position.y
+	var below: float = (y - _ground_y) * sign_y  # quanto "caiu" abaixo do último chão
 	if _player.is_on_floor():
 		_ground_y = y
-	elif y > _ground_y + fall_follow_tiles * tile:
-		_ground_y = y - fall_follow_tiles * tile
-	elif y < _ground_y - rise_follow_tiles * tile:
-		_ground_y = y + rise_follow_tiles * tile
+	elif below > fall_follow_tiles * tile:
+		_ground_y = y - fall_follow_tiles * tile * sign_y
+	elif below < -rise_follow_tiles * tile:
+		_ground_y = y + rise_follow_tiles * tile * sign_y
 	var target: Vector2 = _target()
 	global_position.x = lerpf(global_position.x, target.x, 1.0 - exp(-follow_speed_x * delta))
 	global_position.y = lerpf(global_position.y, target.y, 1.0 - exp(-follow_speed_y * delta))
@@ -73,4 +76,4 @@ func _process(delta: float) -> void:
 
 func _target() -> Vector2:
 	return Vector2(_player.global_position.x + _look,
-			_ground_y - vertical_bias_tiles * Player.TILE)
+			_ground_y - vertical_bias_tiles * Player.TILE * _player.gravity_sign)

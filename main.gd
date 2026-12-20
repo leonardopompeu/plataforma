@@ -6,19 +6,23 @@ extends Node2D
 static var level_path: String = "res://levels/fase_1.txt"
 ## As fases do jogo, em ordem. A saída de uma abre a próxima.
 const CAMPAIGN: Array[String] = ["res://levels/fase_1.txt", "res://levels/fase_2.txt",
-		"res://levels/fase_3.txt"]
+		"res://levels/fase_3.txt", "res://levels/fase_4.txt", "res://levels/fase_5.txt"]
 ## F2 passa por todas, incluindo as de teste.
 const LEVELS: Array[String] = ["res://levels/fase_1.txt", "res://levels/fase_2.txt",
-		"res://levels/fase_3.txt", "res://levels/fase_teste.txt", "res://levels/sala_testes.txt"]
+		"res://levels/fase_3.txt", "res://levels/fase_4.txt", "res://levels/fase_5.txt",
+		"res://levels/fase_teste.txt", "res://levels/sala_testes.txt"]
 const COLOR_DEATH := Color(0.98, 0.78, 0.35)
 
 ## Tempo "morto" antes de renascer. Curto: morrer num jogo de plataforma tem que ser barato.
 @export var respawn_delay_sec: float = 0.45
 
+signal portal_used
+
 var deaths: int = 0
 var dead: bool = false
 var finished: bool = false
 var _respawn_point: Vector2
+var _portal_cooldown: int = 0  # ticks sem portal depois de atravessar um (evita ir e voltar)
 
 @onready var level: Level = $Level
 @onready var player: Player = $Player
@@ -33,9 +37,9 @@ func _ready() -> void:
 	level.checkpoint_reached.connect(_on_checkpoint_reached)
 	level.goal_reached.connect(_on_goal_reached)
 	player.bounced.connect(func() -> void:
-		Dust.spawn(self, player.global_position + Vector2(0, 20), 10, 140.0))
+		Dust.spawn(self, player.feet(), 10, 140.0))
 	player.jumped.connect(func() -> void:
-		Dust.spawn(self, player.global_position + Vector2(0, 20), 6, 90.0))
+		Dust.spawn(self, player.feet(), 6, 90.0))
 	player.landed.connect(_on_landed)
 	var overlay := DebugOverlay.new()
 	overlay.player = player
@@ -45,11 +49,38 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if dead or finished:
 		return
-	var fell_out: bool = player.global_position.y > level.bounds().end.y + 64.0
+	var fell_out: bool = player.global_position.y > level.bounds().end.y + 64.0 \
+			or player.global_position.y < level.bounds().position.y - 64.0
 	if fell_out or level.touches_hazard(player.hurtbox()):
 		_die()
-	elif player.is_on_floor() and player.velocity.y >= 0.0 and level.spring_under(player.hurtbox().grow(3.0)):
+		return
+	# Zona roxa: gravidade para cima enquanto o centro do corpo estiver nela.
+	player.gravity_sign = -1.0 if level.in_field(player.global_position) else 1.0
+	_check_portals()
+	# (A mola só funciona com a gravidade normal: nas fases, não há mola no teto.)
+	if player.gravity_sign > 0.0 and player.is_on_floor() and player.velocity.y >= 0.0 \
+			and level.spring_under(player.hurtbox().grow(3.0)):
 		player.bounce(level.spring_height_tiles)
+
+
+func _check_portals() -> void:
+	if _portal_cooldown > 0:
+		_portal_cooldown -= 1
+		return
+	var body: Rect2 = player.hurtbox().grow(3.0)
+	for portal in level.portals:
+		if portal.other == null or not portal.swallows(body, player.velocity):
+			continue
+		var out: Dictionary = portal.send(player.velocity, Vector2(12, 20), player.up_direction)
+		var color: Color = Portal.COLORS[portal.pair_id % Portal.COLORS.size()]
+		Dust.spawn(self, player.global_position, 8, 120.0, color)
+		player.global_position = out.position
+		player.velocity = out.velocity
+		player.reset_physics_interpolation()
+		Dust.spawn(self, out.position, 8, 120.0, color)
+		_portal_cooldown = 8
+		portal_used.emit()
+		return
 
 
 func _die() -> void:
@@ -88,7 +119,7 @@ func _on_landed(fall_speed: float) -> void:
 	# Queda mais forte = mais poeira.
 	var strength: float = clampf(fall_speed / (player.max_fall_tiles * Player.TILE), 0.0, 1.0)
 	if strength > 0.15:
-		Dust.spawn(self, player.global_position + Vector2(0, 20), 4 + roundi(strength * 8),
+		Dust.spawn(self, player.feet(), 4 + roundi(strength * 8),
 				60.0 + strength * 140.0)
 
 
