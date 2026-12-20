@@ -1,0 +1,136 @@
+extends Node
+## Robô que joga cada fase do começo ao fim: corre para a direita e pula em pontos marcados.
+## Se chega na saída sem morrer, a fase TEM solução (e com o pulo de verdade, não com conta).
+##
+## Rodar:
+##   godot --headless --path . --fixed-fps 60 res://tools/teste_fases.tscn
+##
+## Generosidade: cada rota roda 3 vezes, com TODOS os pulos 6 px antes, no ponto, e 6 px depois.
+## Se só passa no ponto exato, a fase pede precisão demais para um jogador novo.
+## Sai com código 1 se alguma fase falhar.
+
+const TILE: float = Player.TILE
+const MAX_SEC: float = 90.0
+const SHIFTS: Array[float] = [-6.0, 0.0, 6.0]
+
+## Para cada fase: lista de pulos [x em blocos onde aperta, ticks segurando (0 = até cair)].
+## (A mola não precisa de botão: pisou, voou.)
+const ROUTES: Dictionary = {
+	"res://levels/fase_1.txt": [
+		[9.6, 0], [15.4, 0], [21.6, 0], [32.6, 0], [42.4, 0], [48.0, 0], [56.4, 0], [59.6, 0],
+		[80.9, 1], [84.9, 1], [88.9, 1], [96.4, 0], [104.4, 0], [108.4, 0],
+	],
+	"res://levels/fase_2.txt": [
+		[91.6, 0], [96.6, 0], [101.6, 0],
+	],
+	"res://levels/fase_3.txt": [
+		[38.6, 0], [41.6, 0], [45.6, 0], [57.6, 10], [62.6, 10], [67.6, 10], [72.6, 10],
+		[96.4, 0], [113.6, 0],
+	],
+}
+
+var _failures: int = 0
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for path: String in ROUTES:
+		var results: PackedStringArray = []
+		var all_ok: bool = true
+		for shift in SHIFTS:
+			var result: Dictionary = await _play(path, ROUTES[path], shift)
+			all_ok = all_ok and result.ok
+			results.append("%+.0f px: %s" % [shift, result.text])
+		print("%s  %s" % ["OK    " if all_ok else "FALHOU", path.get_file()])
+		for line in results:
+			print("        ", line)
+		if not all_ok:
+			_failures += 1
+	await _check_lessons()
+	print("\n%s" % ("TODAS AS FASES TÊM SOLUÇÃO E AS LIÇÕES SÃO NECESSÁRIAS" if _failures == 0 else "%d FASE(S) COM PROBLEMA" % _failures))
+	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## Uma fase só ENSINA se a lição for necessária: sem ela, tem que dar errado.
+func _check_lessons() -> void:
+	print("\nLições (sem a lição, tem que dar errado):")
+	# Fase 1: o corredor com espinhos no teto com pulos ALTOS (segurando) tem que matar.
+	var route: Array = ROUTES["res://levels/fase_1.txt"].duplicate(true)
+	for jump: Array in route:
+		if jump[0] > 80.0 and jump[0] < 90.0:
+			jump[1] = 0
+	var result: Dictionary = await _play("res://levels/fase_1.txt", route, 0.0)
+	var ok: bool = result.text.begins_with("MORREU") and result.text.contains("x = 8")
+	_lesson("fase 1: pulo alto no corredor de espinhos -> %s" % result.text, ok)
+	# Fase 3: parar em cima da ponte longa (x 24-31) tem que derrubar.
+	Main.level_path = "res://levels/fase_3.txt"
+	var main: Main = load("res://main.tscn").instantiate()
+	add_child(main)
+	await _frames(5)
+	main.player.reset_at(Vector2(27.5 * TILE, 26.0 * TILE - 20.0))
+	await _frames(90)
+	_lesson("fase 3: parado na ponte que desmorona por 1,5 s -> mortes = %d" % main.deaths,
+			main.deaths == 1)
+	main.queue_free()
+	await _frames(2)
+
+
+func _lesson(text: String, ok: bool) -> void:
+	print("%s  %s" % ["OK    " if ok else "FALHOU", text])
+	if not ok:
+		_failures += 1
+
+
+func _play(path: String, route: Array, shift: float) -> Dictionary:
+	Main.level_path = path
+	var main: Main = load("res://main.tscn").instantiate()
+	add_child(main)
+	var player: Player = main.player
+	var done: Array[bool] = [false]
+	main.level.goal_reached.connect(func() -> void: done[0] = true)
+	await _frames(10)
+	var step: int = 0
+	var holding: int = -1  # ticks restantes segurando o pulo (-1 = solto)
+	var airborne: bool = false
+	var result := {"ok": false, "text": ""}
+	Input.action_press("move_right")
+	for frame in int(MAX_SEC * 60):
+		await _frames(1)
+		if done[0]:
+			result = {"ok": true, "text": "chegou em %.1f s, sem morrer" % (frame / 60.0)}
+			break
+		if main.deaths > 0:
+			result.text = "MORREU perto de x = %.1f, y = %.1f (próximo pulo: nº %d)" % [
+					player.global_position.x / TILE, player.global_position.y / TILE, step + 1]
+			break
+		# Pular ao chegar no próximo ponto da rota.
+		# (Só no chão, como uma pessoa: apertar ainda no ar, vindo do pulo anterior, se perde.)
+		if step < route.size() and player.global_position.x >= route[step][0] * TILE + shift \
+				and player.is_on_floor() and holding < 0:
+			Input.action_press("jump")
+			holding = route[step][1] if route[step][1] > 0 else 9999
+			airborne = false
+			step += 1
+		elif holding >= 0:
+			holding -= 1
+			if not player.is_on_floor():
+				airborne = true
+			if holding <= 0 or (airborne and player.is_on_floor()):
+				Input.action_release("jump")
+				holding = -1
+	if not result.ok and result.text == "":
+		result.text = "não chegou em %d s (parou em x = %.1f, y = %.1f)" % [MAX_SEC,
+				player.global_position.x / TILE, player.global_position.y / TILE]
+	Input.action_release("move_right")
+	Input.action_release("jump")
+	main.queue_free()
+	await _frames(2)
+	return result
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame

@@ -12,6 +12,7 @@ extends CharacterBody2D
 
 signal jumped
 signal landed(fall_speed: float)  # velocidade da queda no impacto (px/s)
+signal bounced
 
 const TILE: float = 32.0
 const NEVER: int = -1_000_000  # "faz muito tempo": nenhuma janela de ajuda está aberta
@@ -65,6 +66,7 @@ var _was_on_floor: bool = true
 var _jump_start_y: float = 0.0
 var _jump_start_tick: int = NEVER
 var _jump_top_y: float = 0.0
+var _bouncing: bool = false  # subindo por causa de uma mola: soltar o botão não corta
 
 
 func _ready() -> void:
@@ -92,6 +94,19 @@ func reset_at(where: Vector2) -> void:
 	_last_press_tick = NEVER
 	_jump_start_tick = NEVER
 	reset_physics_interpolation()  # teletransporte: não desenha o caminho entre os dois lugares
+
+
+## Mola: joga para cima até height_tiles de altura (mesma conta do pulo: v = raiz(2·g·h)).
+## Fecha as janelas de pulo, senão um pulo "guardado" no buffer trocaria a mola por um pulo menor.
+func bounce(height_tiles: float) -> void:
+	velocity.y = -sqrt(2.0 * _rise_gravity * height_tiles * TILE)
+	_last_ground_tick = NEVER
+	_last_press_tick = NEVER
+	_bouncing = true
+	_jump_start_y = global_position.y
+	_jump_top_y = global_position.y
+	_jump_start_tick = tick
+	bounced.emit()
 
 
 ## A caixa que morre ao encostar num espinho: 3 px MENOR que o corpo de cada lado.
@@ -132,7 +147,7 @@ func _physics_process(delta: float) -> void:
 		_jump_top_y = global_position.y
 		_jump_start_tick = tick
 		jumped.emit()
-	elif Input.is_action_just_released("jump") and velocity.y < 0.0:
+	elif Input.is_action_just_released("jump") and velocity.y < 0.0 and not _bouncing:
 		velocity.y *= jump_cut  # soltou subindo: corta o pulo
 
 	# 3. Andar. Acelera rápido, para mais rápido ainda, e no ar tem menos controle.
@@ -150,6 +165,8 @@ func _physics_process(delta: float) -> void:
 	#    (tudo antes de mover) o pulo fica ~5% mais baixo do que o planejado.
 	var gravity: float = _fall_gravity if velocity.y > 0.0 else _rise_gravity
 	velocity.y = minf(velocity.y + gravity * delta * 0.5, _max_fall)
+	if velocity.y >= 0.0:
+		_bouncing = false
 	if velocity.y < 0.0:
 		_correct_corner(delta)
 	var fall_speed: float = velocity.y

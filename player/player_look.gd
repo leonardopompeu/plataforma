@@ -22,6 +22,7 @@ const COLOR_EYE := Color(0.1, 0.08, 0.12)
 
 func _ready() -> void:
 	_player.jumped.connect(func() -> void: scale = jump_stretch)
+	_player.bounced.connect(func() -> void: scale = jump_stretch * Vector2(0.9, 1.15))
 	_player.landed.connect(_on_landed)
 
 

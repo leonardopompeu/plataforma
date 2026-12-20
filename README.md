@@ -23,7 +23,7 @@ depois **3 fases que ensinam sem texto**.
 | Pular (segure = mais alto) | **Espaço**, **W**, **seta para cima** ou **K** | **A** (Xbox) / **X** (PlayStation) |
 | Recomeçar a fase (apaga os checkpoints) | **R** | |
 | Números e rastro do pulo | **F1** | |
-| Trocar entre a fase de teste e a sala de testes | **F2** | |
+| Pular para a próxima fase (inclui as de teste) | **F2** | |
 | Sair | **Esc** | |
 
 ## Como o pulo funciona
@@ -111,6 +111,42 @@ de 144 Hz o Godot desenha as posições *entre* dois ticks, e o movimento fica l
 teletransportar (renascer), chamamos `reset_physics_interpolation()`; senão ele desenharia o
 personagem "voando" do lugar da morte até a bandeira.
 
+## As três fases (marco 4)
+
+Cada fase ensina **uma ideia**, sem nenhuma palavra, em quatro tempos: **apresentar** num lugar
+onde errar não custa nada, **desenvolver** com um pouco de pressão, uma **reviravolta**, e
+**testar** combinando com o que já foi aprendido. A saída (porta dourada) abre a próxima.
+
+| Fase | Ideia | Apresentar | Desenvolver | Reviravolta | Testar |
+|---|---|---|---|---|---|
+| 1 | pular | blocos de 1 e 2 no caminho; buraco **raso** (dá para sair) | buraco fundo; 1º espinho logo depois de uma bandeira | **corredor com espinhos no teto**: o pulo alto mata, você descobre o pulo curto | buraco + espinho + bloco até a saída |
+| 2 | mola (`M`) | uma mola sozinha no chão | mola antes de um muro de 6 (o pulo sobe 3,5) | penhasco que só a mola alcança | **molas sobre um mar de espinhos**; torre até a saída |
+| 3 | desmorona (`D`) | ponte sobre um buraco **raso** | ponte longa sobre o vazio: não pare | degraus que desmoronam, subindo | ilhas sobre o vazio; mola até uma plataforma que desmorona |
+
+**Como se lê sem texto:** espinho é vermelho e pontudo; mola é amarela com uma mola desenhada;
+o bloco que desmorona é de outra cor e **rachado**, e **treme** quando você pisa (0,5 s de aviso);
+a saída é a única coisa que brilha. Bandeiras ficam verdes quando você passa.
+
+### O que o robô encontrou (e você não precisou sofrer)
+
+`tools/teste_fases.tscn` joga cada fase do começo ao fim, correndo e pulando em pontos marcados,
+3 vezes: com todos os pulos **6 px antes**, no ponto e **6 px depois**. Se só passasse no ponto
+exato, a fase pediria precisão demais. Ele também confere que **a lição é necessária**: pulo alto no
+corredor tem que matar; ficar parado na ponte tem que derrubar.
+
+Problemas de desenho que ele achou no caminho (todos corrigidos):
+- **Fase 2:** o salto da 1ª mola, correndo, leva ~8 blocos para frente e passava **por cima** da
+  2ª mola: você caía colado no muro, sem mola. As molas ficaram mais afastadas.
+- **Fase 2:** molas a 7 blocos de distância, mas o salto correndo leva 7,8: cada salto acumulava
+  erro e o 3º caía fora. Molas de 3 de largura, a cada 8 blocos.
+- **Fase 1:** dois espinhos juntos no corredor pediam um pulinho de altura exata (alto para passar,
+  baixo para não tocar o teto). Viraram espinhos simples, em ritmo.
+- **Fase 1 e 3: armadilhas cegas.** O pulo natural por cima do último bloco caía num espinho
+  escondido atrás dele; e quem caía correndo do platô da fase 3 pousava direto nos espinhos.
+  Regra: **o jogador tem que ver o perigo antes de se comprometer com o pulo.**
+- **Mola na altura exata:** plataforma 7 blocos acima de uma mola que sobe 7 é pousar no fio da
+  navalha. Ficaram 6 acima (sobra 1).
+
 ## Experimente agora
 
 Mude **um** valor por vez, dobrando ou dividindo, e pule pela sala:
@@ -126,6 +162,7 @@ Mude **um** valor por vez, dobrando ou dividindo, e pule pela sala:
 
 ```bash
 godot --headless --path . --fixed-fps 60 res://tools/teste_pulo.tscn
+godot --headless --path . --fixed-fps 60 res://tools/teste_fases.tscn
 ```
 
 Aperta os botões em ticks exatos e confere: altura e tempo do pulo completo, pulo curto,
@@ -145,13 +182,16 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 | `player/player_look.gd` | o desenho do personagem, com achatar e esticar |
 | `level/level.gd` | lê a fase em texto e monta o TileMap, o começo e as bandeiras; acha espinhos |
 | `level/checkpoint.gd` | a bandeira |
+| `level/crumble_block.gd` | o bloco que desmorona (treme, cai, volta) |
+| `level/goal.gd` | a saída da fase |
 | `level/tiles.tres`, `art/tiles.png` | TileSet e arte dos blocos (gerados) |
-| `levels/*.txt` | as fases (`fase_teste.txt`, `sala_testes.txt`) |
+| `levels/*.txt` | as fases (`fase_1` a `fase_3`, mais `fase_teste` e `sala_testes`) |
 | `camera/follow_camera.gd` | câmera que olha à frente e não pula junto |
 | `fx/dust.gd` | poeirinha ao pular, aterrissar e morrer |
 | `ui/debug_overlay.gd` | F1: números e rastro do pulo |
 | `tools/gerar_tiles.gd` | gera a arte e o TileSet |
-| `tools/teste_pulo.*` | teste automático do pulo e das fases |
+| `tools/teste_pulo.*` | teste automático do pulo e das peças da fase |
+| `tools/teste_fases.*` | robô que termina cada fase (com ±6 px de erro) e confere as lições |
 
 ## Marcos
 
@@ -163,8 +203,9 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
   à frente e vertical quieta, espinhos justos, morte rápida e bandeiras. Teste automático: 30 de 30.
   **Para a build (marco 8):** os `.txt` não são recursos do Godot; incluir `levels/*.txt` no
   `include_filter` da exportação, senão as fases não vão junto.
-- [ ] **4. Três fases que ensinam sem texto:** cada uma apresenta uma ideia num lugar seguro,
-  depois testa e depois combina.
+- [x] **4. Três fases que ensinam sem texto:** pular, mola e bloco que desmorona (veja acima).
+  O robô termina as três com ±6 px de erro e confirma que as lições são necessárias.
+  **Falta o principal:** ver alguém que nunca jogou passar por elas (marco 7).
 - [ ] **5. Som e juice** do pulo, da aterrissagem e da morte.
 - [ ] **6. Menu, fim e tempo** de cada fase.
 - [ ] **7. Playtest silencioso:** a 2ª metade da pergunta.

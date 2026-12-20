@@ -2,9 +2,14 @@ class_name Main
 extends Node2D
 ## Junta tudo: a fase, o personagem, a câmera, a morte e os checkpoints.
 
-## Qual fase abrir. "static": sobrevive a recarregar a cena (F2 troca e recarrega).
-static var level_path: String = "res://levels/fase_teste.txt"
-const LEVELS: Array[String] = ["res://levels/fase_teste.txt", "res://levels/sala_testes.txt"]
+## Qual fase abrir. "static": sobrevive a recarregar a cena (passar de fase recarrega).
+static var level_path: String = "res://levels/fase_1.txt"
+## As fases do jogo, em ordem. A saída de uma abre a próxima.
+const CAMPAIGN: Array[String] = ["res://levels/fase_1.txt", "res://levels/fase_2.txt",
+		"res://levels/fase_3.txt"]
+## F2 passa por todas, incluindo as de teste.
+const LEVELS: Array[String] = ["res://levels/fase_1.txt", "res://levels/fase_2.txt",
+		"res://levels/fase_3.txt", "res://levels/fase_teste.txt", "res://levels/sala_testes.txt"]
 const COLOR_DEATH := Color(0.98, 0.78, 0.35)
 
 ## Tempo "morto" antes de renascer. Curto: morrer num jogo de plataforma tem que ser barato.
@@ -12,6 +17,7 @@ const COLOR_DEATH := Color(0.98, 0.78, 0.35)
 
 var deaths: int = 0
 var dead: bool = false
+var finished: bool = false
 var _respawn_point: Vector2
 
 @onready var level: Level = $Level
@@ -25,6 +31,9 @@ func _ready() -> void:
 	player.reset_at(_respawn_point)
 	camera.setup(player, level.bounds())
 	level.checkpoint_reached.connect(_on_checkpoint_reached)
+	level.goal_reached.connect(_on_goal_reached)
+	player.bounced.connect(func() -> void:
+		Dust.spawn(self, player.global_position + Vector2(0, 20), 10, 140.0))
 	player.jumped.connect(func() -> void:
 		Dust.spawn(self, player.global_position + Vector2(0, 20), 6, 90.0))
 	player.landed.connect(_on_landed)
@@ -34,11 +43,13 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if dead:
+	if dead or finished:
 		return
 	var fell_out: bool = player.global_position.y > level.bounds().end.y + 64.0
 	if fell_out or level.touches_hazard(player.hurtbox()):
 		_die()
+	elif player.is_on_floor() and player.velocity.y >= 0.0 and level.spring_under(player.hurtbox().grow(3.0)):
+		player.bounce(level.spring_height_tiles)
 
 
 func _die() -> void:
@@ -50,6 +61,7 @@ func _die() -> void:
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	await get_tree().create_timer(respawn_delay_sec).timeout
 	player.reset_at(_respawn_point)
+	level.restore_crumbles()
 	player.visible = true
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	camera.snap()
@@ -59,6 +71,17 @@ func _die() -> void:
 func _on_checkpoint_reached(checkpoint: Checkpoint) -> void:
 	_respawn_point = checkpoint.global_position - Vector2(0, 20)  # centro do corpo
 	Dust.spawn(self, checkpoint.global_position + Vector2(0, -50), 10, 120.0, Checkpoint.COLOR_ON)
+
+
+func _on_goal_reached() -> void:
+	finished = true
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	Dust.spawn(self, level.goal.global_position + Vector2(0, -35), 24, 220.0, Goal.COLOR_LIGHT, 0.8)
+	await get_tree().create_timer(1.0).timeout
+	var index: int = CAMPAIGN.find(level_path)
+	if index >= 0:
+		level_path = CAMPAIGN[(index + 1) % CAMPAIGN.size()]  # depois da 3ª, volta à 1ª (marco 6: tela de fim)
+	get_tree().reload_current_scene()
 
 
 func _on_landed(fall_speed: float) -> void:
