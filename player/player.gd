@@ -12,7 +12,7 @@ extends CharacterBody2D
 
 signal jumped
 signal landed(fall_speed: float)  # velocidade da queda no impacto (px/s)
-signal bounced
+signal bounced(high: bool)
 
 const TILE: float = 32.0
 const NEVER: int = -1_000_000  # "faz muito tempo": nenhuma janela de ajuda está aberta
@@ -73,6 +73,8 @@ var _jump_start_y: float = 0.0
 var _jump_start_tick: int = NEVER
 var _jump_top_y: float = 0.0
 var _bouncing: bool = false  # subindo por causa de uma mola: soltar o botão não corta
+var _bounce_tick: int = NEVER  # quando foi o último pulo NORMAL de mola (pode virar alto)
+var _bounce_boost: float = 0.0  # quanto de velocidade falta para virar o pulo alto
 
 
 func _ready() -> void:
@@ -104,16 +106,30 @@ func reset_at(where: Vector2) -> void:
 
 
 ## Mola: joga para cima até height_tiles de altura (mesma conta do pulo: v = raiz(2·g·h)).
+## Segurando o pulo ao pisar (ou tendo apertado há pouco, a mesma janela do buffer), vai até
+## high_tiles: a mola deixa de ser automática e vira uma decisão.
 ## Fecha as janelas de pulo, senão um pulo "guardado" no buffer trocaria a mola por um pulo menor.
-func bounce(height_tiles: float) -> void:
-	velocity.y = -sqrt(2.0 * _rise_gravity * height_tiles * TILE) * gravity_sign
+func bounce(height_tiles: float, high_tiles: float = -1.0) -> void:
+	var high: bool = high_tiles > 0.0 and (Input.is_action_pressed("jump")
+			or tick - _last_press_tick <= buffer_ticks())
+	var speed: float = sqrt(2.0 * _rise_gravity * height_tiles * TILE)
+	var high_speed: float = sqrt(2.0 * _rise_gravity * high_tiles * TILE) if high_tiles > 0.0 else speed
+	if high:
+		speed = high_speed
+		_bounce_tick = NEVER
+	else:
+		# Apertou logo DEPOIS de pisar (correndo para a mola, apertar antes daria um pulo comum)?
+		# Ainda vale por coyote_ticks: a mola "empurra" a diferença.
+		_bounce_tick = tick
+		_bounce_boost = high_speed - speed
+	velocity.y = -speed * gravity_sign
 	_last_ground_tick = NEVER
 	_last_press_tick = NEVER
 	_bouncing = true
 	_jump_start_y = global_position.y
 	_jump_top_y = global_position.y
 	_jump_start_tick = tick
-	bounced.emit()
+	bounced.emit(high)
 
 
 ## A caixa que morre ao encostar num espinho: 3 px MENOR que o corpo de cada lado.
@@ -149,7 +165,12 @@ func _physics_process(delta: float) -> void:
 	# 2. Pula se as duas janelas estão abertas: apertou há pouco (buffer) E esteve no chão
 	#    há pouco (coyote). Gasta as duas, para não pular duas vezes com um aperto.
 	var held: bool = Input.is_action_pressed("jump")
-	if tick - _last_press_tick <= buffer_ticks() and tick - _last_ground_tick <= coyote_ticks():
+	if _bouncing and tick - _bounce_tick <= coyote_ticks() and tick - _last_press_tick <= 0:
+		vy -= _bounce_boost  # o pulo normal da mola vira o alto
+		_bounce_tick = NEVER
+		_last_press_tick = NEVER
+		bounced.emit(true)
+	elif tick - _last_press_tick <= buffer_ticks() and tick - _last_ground_tick <= coyote_ticks():
 		vy = _jump_velocity
 		_last_press_tick = NEVER
 		_last_ground_tick = NEVER

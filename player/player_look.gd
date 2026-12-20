@@ -24,7 +24,8 @@ var _flip: float = 1.0  # 1 de pé, -1 de cabeça para baixo (vira girando, não
 
 func _ready() -> void:
 	_player.jumped.connect(func() -> void: _squash = jump_stretch)
-	_player.bounced.connect(func() -> void: _squash = jump_stretch * Vector2(0.9, 1.15))
+	_player.bounced.connect(func(high: bool) -> void:
+		_squash = jump_stretch * (Vector2(0.8, 1.3) if high else Vector2(0.9, 1.15)))
 	_player.landed.connect(_on_landed)
 
 

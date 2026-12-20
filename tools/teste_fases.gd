@@ -20,27 +20,31 @@ const SHIFTS: Array[float] = [-6.0, 0.0, 6.0]
 ##   [x, "para", n]            só para (sem pular) por n ticks, ex.: em cima de uma mola
 ##   [x, "vira"]               passa a andar para o outro lado
 ##   [x, "vira", "invertido"]  vira, mas só quando estiver de pé no teto (gravidade invertida)
+##   [x, "segura", n]          aperta o pulo onde estiver (no ar também) e segura n ticks: mola alta
+##   [x, "solta", n]           solta a direção por n ticks, mesmo no ar: frear um salto
 ## (A mola não precisa de botão: pisou, voou.)
 const ROUTES: Dictionary = {
 	"res://levels/fase_1.txt": [
 		[9.6, 0], [15.4, 0], [21.6, 0], [32.6, 0], [42.4, 0], [48.0, 0], [56.4, 0], [59.6, 0],
 		[80.9, 1], [84.9, 1], [88.9, 1], [96.4, 0], [104.4, 0], [108.4, 0],
+		[115.4, 0], [118.8, "solta", 30], [119.5, 0], [123.2, "solta", 30], [123.5, 0],
+		[126.9, "solta", 30], [127.5, 0], [134.7, 0],
 	],
 	"res://levels/fase_2.txt": [
-		[91.6, 0], [96.6, 0], [101.6, 0],
+		[33.0, "segura", 30], [68.0, "segura", 30], [82.5, "solta", 40], [84.4, 0],
 	],
 	"res://levels/fase_3.txt": [
 		[38.6, 0], [41.6, 0], [45.6, 0], [57.6, 10], [62.6, 10], [67.6, 10], [72.6, 10],
-		[96.4, 0], [113.6, 0],
+		[130.2, 0],
 	],
 	"res://levels/fase_4.txt": [
-		[49.6, 0], [53.6, 0],
+		[49.6, 0], [53.6, 0], [99.0, "solta", 30], [102.2, 0],
 	],
 	"res://levels/fase_5.txt": [
-		[29.5, 0], [37.6, 0], [43.6, 0], [52.5, 0],
+		[29.5, 0], [37.6, 0], [43.6, 0], [52.5, 0], [91.6, 4], [96.3, 3],
 	],
 	"res://levels/fase_6.txt": [
-		[1.6, 0],
+		[1.6, 0], [27.0, "segura", 30],
 	],
 	"res://levels/fase_7.txt": [
 		[10.2, 0, "para", 90], [30.6, 0],
@@ -71,6 +75,7 @@ func _run() -> void:
 		if not all_ok:
 			_failures += 1
 	await _check_lessons()
+	await _check_lazy()
 	print("\n%s" % ("TODAS AS FASES TÊM SOLUÇÃO E AS LIÇÕES SÃO NECESSÁRIAS" if _failures == 0 else "%d FASE(S) COM PROBLEMA" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -86,6 +91,30 @@ func _check_lessons() -> void:
 	var result: Dictionary = await _play("res://levels/fase_1.txt", route, 0.0)
 	var ok: bool = result.text.begins_with("MORREU") and result.text.contains("x = 8")
 	_lesson("fase 1: pulo alto no corredor de espinhos -> %s" % result.text, ok)
+	# Fase 2: cada mola pede uma decisão; a decisão errada tem que dar errado.
+	var r2: Array = ROUTES["res://levels/fase_2.txt"]
+	await _lesson_route("fase 2: segurar (pulo alto) embaixo do teto de espinhos",
+			"res://levels/fase_2.txt", [r2[0], [51.0, "segura", 30]])
+	await _lesson_route("fase 2: pulo normal na 3ª mola (tinha que ser o alto)",
+			"res://levels/fase_2.txt", [r2[0], r2[2], r2[3]])
+	await _lesson_route("fase 2: não frear no salto para o pilar",
+			"res://levels/fase_2.txt", [r2[0], r2[1], r2[3]])
+
+	# Fase 6: a 1ª mola tem espinhos no teto (alto mata); a última só leva à saída no alto.
+	await _lesson_route("fase 6: pulo alto na 1ª mola", "res://levels/fase_6.txt",
+			[[1.6, 0], [3.4, "segura", 30]])
+	await _lesson_route("fase 6: pulo normal na última mola", "res://levels/fase_6.txt",
+			[[1.6, 0]])
+
+	# Fase 4: saindo do portal do teto ainda correndo, passa da prateleira e cai nos espinhos.
+	var r4: Array = ROUTES["res://levels/fase_4.txt"]
+	await _lesson_route("fase 4: não frear ao sair do último portal", "res://levels/fase_4.txt",
+			[r4[0], r4[1], r4[3]])
+	# Fase 5: no teto da última zona há espinhos: tem que pular (para baixo) por cima.
+	var r5: Array = ROUTES["res://levels/fase_5.txt"]
+	await _lesson_route("fase 5: andar no teto sem pular os espinhos", "res://levels/fase_5.txt",
+			r5.slice(0, 4))
+
 	# Fase 3: parar em cima da ponte longa (x 24-31) tem que derrubar.
 	Main.level_path = "res://levels/fase_3.txt"
 	var main: Main = load("res://main.tscn").instantiate()
@@ -143,6 +172,30 @@ func _check_lessons() -> void:
 	await _frames(2)
 
 
+func _lesson_route(text: String, path: String, route: Array) -> void:
+	var result: Dictionary = await _play(path, route, 0.0)
+	_lesson("%s -> %s" % [text, result.text], not result.ok)
+
+
+## Teste do jogador preguiçoso: nenhuma fase pode ser vencida sem pensar,
+## e ele não pode passar da metade de nenhuma fase longa (senão metade da fase é "só andar").
+## Nas salas-puzzle de uma tela só, a distância não diz nada: basta ele não vencer.
+##   "só direita": segura para a direita e nunca pula.
+##   "pula sempre": segura para a direita e pula toda vez que encosta no chão.
+func _check_lazy() -> void:
+	print("\nJogador preguiçoso (tem que dar errado em todas):")
+	var spam: Array = []
+	for i in 400:
+		spam.append([i * 0.5, 0])
+	for path: String in ROUTES:
+		for kind in ["só direita", "pula sempre", "pula na parede"]:
+			var result: Dictionary = await _play(path, spam if kind == "pula sempre" else [], 0.0,
+					kind == "pula na parede")
+			_lesson("%s, %-14s -> foi até %3.0f%% da fase; %s" % [path.get_file(), kind,
+					result.progress * 100.0, result.text],
+					not result.ok and (result.progress <= 0.5 or result.width_tiles <= 40))
+
+
 func _open(path: String) -> Main:
 	Main.level_path = path
 	var main: Main = load("res://main.tscn").instantiate()
@@ -157,7 +210,8 @@ func _lesson(text: String, ok: bool) -> void:
 		_failures += 1
 
 
-func _play(path: String, route: Array, shift: float) -> Dictionary:
+## bump: além da rota, pula (segurando) sempre que estiver no chão e travado numa parede.
+func _play(path: String, route: Array, shift: float, bump: bool = false) -> Dictionary:
 	Main.level_path = path
 	var main: Main = load("res://main.tscn").instantiate()
 	add_child(main)
@@ -170,6 +224,9 @@ func _play(path: String, route: Array, shift: float) -> Dictionary:
 	var stopped: int = 0  # ticks restantes sem andar
 	var direction: float = 1.0
 	var airborne: bool = false
+	var stuck: int = 0
+	var press_left: int = 0  # ticks restantes segurando o pulo de um "segura"
+	var furthest: float = 0.0
 	var result := {"ok": false, "text": ""}
 	Input.action_press("move_right")
 	for frame in int(MAX_SEC * 60):
@@ -181,6 +238,20 @@ func _play(path: String, route: Array, shift: float) -> Dictionary:
 			result.text = "MORREU perto de x = %.1f, y = %.1f (próximo pulo: nº %d)" % [
 					player.global_position.x / TILE, player.global_position.y / TILE, step + 1]
 			break
+		furthest = maxf(furthest, player.global_position.x)
+		if press_left > 0:
+			press_left -= 1
+			if press_left == 0:
+				Input.action_release("jump")
+		if bump and holding < 0 and player.is_on_floor() and absf(player.velocity.x) < 10.0:
+			stuck += 1
+			if stuck >= 3:
+				stuck = 0
+				Input.action_press("jump")
+				holding = 9999
+				airborne = false
+		else:
+			stuck = 0
 		# Andar (ou ficar parado) no sentido atual.
 		if stopped > 0:
 			stopped -= 1
@@ -188,13 +259,24 @@ func _play(path: String, route: Array, shift: float) -> Dictionary:
 				Input.action_press("move_right" if direction > 0.0 else "move_left")
 		# Próximo passo da rota, ao chegar no x dele (no sentido em que está andando).
 		# (Pulos só no chão, como uma pessoa: apertar ainda no ar, vindo do pulo anterior, se perde.)
-		var reached: bool = step < route.size() and stopped == 0 and holding < 0 \
+		var pressed_now: bool = false
+		var reached: bool = step < route.size() and stopped == 0 \
+				and (holding < 0 or route[step][1] is String) \
 				and (player.global_position.x - (route[step][0] * TILE + shift)) * direction >= 0.0
 		if reached and route[step].size() >= 2 and route[step][1] is String:
 			var order: Array = route[step]
-			var waits_ceiling: bool = order.size() >= 3 and order[2] == "invertido"
+			var waits_ceiling: bool = order.size() >= 3 and order[2] is String and order[2] == "invertido"
 			if order[1] == "vira" and waits_ceiling and not (player.gravity_sign < 0.0 and player.is_on_floor()):
 				pass  # ainda não chegou no teto
+			elif order[1] == "segura":
+				Input.action_press("jump")
+				press_left = order[2]
+				step += 1
+			elif order[1] == "solta":
+				stopped = order[2]
+				Input.action_release("move_right")
+				Input.action_release("move_left")
+				step += 1
 			elif order[1] == "vira":
 				direction = -direction
 				Input.action_release("move_right")
@@ -206,7 +288,8 @@ func _play(path: String, route: Array, shift: float) -> Dictionary:
 				Input.action_release("move_right")
 				Input.action_release("move_left")
 				step += 1
-		elif reached and player.is_on_floor():
+		elif reached and player.is_on_floor() and holding < 0:
+			pressed_now = true
 			Input.action_press("jump")
 			holding = route[step][1] if route[step][1] > 0 else 9999
 			airborne = false
@@ -215,7 +298,7 @@ func _play(path: String, route: Array, shift: float) -> Dictionary:
 				Input.action_release("move_right")
 				Input.action_release("move_left")
 			step += 1
-		elif holding >= 0:
+		if holding >= 0 and not pressed_now:
 			holding -= 1
 			if not player.is_on_floor():
 				airborne = true
@@ -225,6 +308,8 @@ func _play(path: String, route: Array, shift: float) -> Dictionary:
 	if not result.ok and result.text == "":
 		result.text = "não chegou em %d s (parou em x = %.1f, y = %.1f)" % [MAX_SEC,
 				player.global_position.x / TILE, player.global_position.y / TILE]
+	result["progress"] = furthest / main.level.bounds().size.x
+	result["width_tiles"] = main.level.bounds().size.x / TILE
 	Input.action_release("move_right")
 	Input.action_release("move_left")
 	Input.action_release("jump")

@@ -38,8 +38,12 @@ func _ready() -> void:
 	camera.setup(player, level.bounds())
 	level.checkpoint_reached.connect(_on_checkpoint_reached)
 	level.goal_reached.connect(_on_goal_reached)
-	player.bounced.connect(func() -> void:
-		Dust.spawn(self, player.feet(), 10, 140.0))
+	player.bounced.connect(func(high: bool) -> void:
+		if high:
+			Dust.spawn(self, player.feet(), 18, 220.0, Color(1.0, 0.75, 0.3))
+			camera.trauma = maxf(camera.trauma, 0.45)
+		else:
+			Dust.spawn(self, player.feet(), 10, 140.0))
 	player.jumped.connect(func() -> void:
 		Dust.spawn(self, player.feet(), 6, 90.0))
 	player.landed.connect(_on_landed)
@@ -62,7 +66,7 @@ func _physics_process(_delta: float) -> void:
 	# (A mola só funciona com a gravidade normal: nas fases, não há mola no teto.)
 	if player.gravity_sign > 0.0 and player.is_on_floor() and player.velocity.y >= 0.0 \
 			and level.spring_under(player.hurtbox().grow(3.0)):
-		player.bounce(level.spring_height_tiles)
+		player.bounce(level.spring_height_tiles, level.spring_high_tiles)
 
 
 func _check_portals() -> void:

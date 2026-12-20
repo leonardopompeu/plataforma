@@ -35,6 +35,8 @@ const COLOR_GRID := Color(1, 1, 1, 0.025)
 
 ## Altura do salto da mola, em blocos (o pulo normal sobe 3,5).
 @export var spring_height_tiles: float = 7.0
+## Segurando o pulo ao pisar na mola.
+@export var spring_high_tiles: float = 11.0
 
 ## Centro do corpo do personagem no começo (pés no fundo da casa do S).
 var spawn: Vector2

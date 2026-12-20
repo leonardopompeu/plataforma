@@ -120,8 +120,8 @@ onde errar não custa nada, **desenvolver** com um pouco de pressão, uma **revi
 | Fase | Ideia | Apresentar | Desenvolver | Reviravolta | Testar |
 |---|---|---|---|---|---|
 | 1 | pular | blocos de 1 e 2 no caminho; buraco **raso** (dá para sair) | buraco fundo; 1º espinho logo depois de uma bandeira | **corredor com espinhos no teto**: o pulo alto mata, você descobre o pulo curto | buraco + espinho + bloco até a saída |
-| 2 | mola (`M`) | uma mola sozinha no chão | mola antes de um muro de 6 (o pulo sobe 3,5) | penhasco que só a mola alcança | **molas sobre um mar de espinhos**; torre até a saída |
-| 3 | desmorona (`D`) | ponte sobre um buraco **raso** | ponte longa sobre o vazio: não pare | degraus que desmoronam, subindo | ilhas sobre o vazio; mola até uma plataforma que desmorona |
+| 2 | mola (`M`) | uma mola sozinha no chão | mola antes de um muro de 6 (o pulo sobe 3,5) | muro de 9: só o **pulo alto da mola** passa | **teto de espinhos** (segurar mata) e logo depois uma mola que **precisa** do alto; mola na beira que joga longe demais: **frear no ar** |
+| 3 | desmorona (`D`) | ponte sobre um buraco **raso** | ponte longa sobre o vazio: não pare | degraus que desmoronam, subindo | teto de espinhos sobre o platô (pulo alto mata); **ponte que desmorona sob espinhos no teto**: não pare e não pule alto |
 
 ### Fases 4 e 5: portais e gravidade invertida (pedido depois da 1ª partida)
 
@@ -146,6 +146,30 @@ desce exatamente 3,5 blocos (testado). O desenho gira em ~0,1 s, em vez de virar
 só aparece em 1 lugar"); chão curto demais entre o muro e os espinhos para pular para a zona;
 e de novo a **armadilha cega**, agora de cabeça para baixo: quem pulava para dentro da zona "caía" no
 teto bem em cima dos espinhos do teto.
+
+### Mais difícil (pedido depois da 3ª partida: "dá pra passar só andando pra direita")
+
+**O pulo alto da mola:** segurando o pulo ao pisar na mola (ou apertando até 0,1 s depois), ela
+joga a **11 blocos** em vez de 7, com mais poeira e um tranco na câmera. A mola deixou de ser
+automática: em cada uma você decide.
+
+**O jogador preguiçoso** virou teste. Três robôs burros jogam todas as fases: um só segura para
+a direita, um pula toda vez que encosta no chão, e um só pula quando bate numa parede. Nenhum pode
+vencer nenhuma fase, nem passar da **metade** de uma fase longa. Antes, o primeiro ia até **84%**
+da fase 2 sem apertar nada, e o terceiro **vencia** a fase 6.
+
+| Fase | O que mudou |
+|---|---|
+| 1 | prova final: pilares de 1 bloco sobre o buraco sem fundo (pulando com a direção segurada, você passa do pilar) e um vão de 5 que só se passa correndo e pulando na beirada |
+| 2 | refeita: pulo alto, teto de espinhos, frear no ar (tabela acima) |
+| 3 | dois tetos de espinhos: sobre o platô e sobre a ponte que desmorona do fim |
+| 4 | o último portal te solta correndo sobre uma prateleira estreita entre espinhos: tem que frear |
+| 5 | espinhos no teto da última zona roxa: pulo invertido por cima |
+| 6 | a 1ª mola tem espinhos no teto (o alto mata); a última só chega à saída com o alto |
+
+Cada decisão nova tem um teste que faz o contrário e precisa dar errado. Um problema que o teste
+não pegava, achado olhando o mapa: na fase 6, errar a última mola deixava você preso num buraco de
+1 bloco (só saía com R). Fechado.
 
 ### Fases 6 a 8: salas-puzzle (pedido depois da 2ª partida: "fácil, faltou puzzle com etapas")
 
