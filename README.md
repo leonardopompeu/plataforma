@@ -17,6 +17,12 @@ depois **3 fases que ensinam sem texto**.
 
 `godot --path ~/gamedev/03-plataforma` (ou importe a pasta no Godot e aperte **F5**).
 
+Sem Godot: baixe a build na página **Releases** do repositório (`plataforma-linux.zip` ou
+`plataforma-windows.zip`), descompacte e abra `plataforma.x86_64` / `plataforma.exe`.
+No Windows, o SmartScreen pode avisar "editor desconhecido" (o jogo não é assinado):
+**Mais informações > Executar assim mesmo**. O modo playtest também funciona na build:
+`./plataforma.x86_64 -- --playtest`.
+
 | Ação | Teclado | Controle |
 |---|---|---|
 | Andar | **A/D** ou **setas** | analógico esquerdo ou direcional |
@@ -370,4 +376,13 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 - [ ] **7. Playtest silencioso:** a 2ª metade da pergunta. Pronto para fazer: roteiro em
   `PLAYTEST.md`, modo `-- --playtest` (jogo como novo, seu recorde intacto) e o diário de sessão
   com mapa de mortes (`tools/mapa_mortes.gd`). **Falta:** alguém de fora jogar.
-- [ ] **8. Build** Linux e Windows.
+- [x] **8. Build** Linux e Windows: `export_presets.cfg` com `levels/*.txt` no `include_filter`
+  (as fases são texto, não recurso do Godot: sem isso a build abriria vazia) e sem `tools/`.
+  Conferido dentro do pacote das duas builds: as 8 fases e os sons estão lá, as ferramentas não.
+  A build Linux abre e roda sem erro; a Windows não deu para rodar aqui (Linux), só conferir o pacote.
+  Gerar de novo:
+  ```bash
+  godot --headless --path . --export-release "Linux" build/linux/plataforma.x86_64
+  godot --headless --path . --export-release "Windows" build/windows/plataforma.exe
+  ```
+  As builds não vão para o git (pasta `build/` ignorada; 74 e 109 MB): vão para a página Releases.
