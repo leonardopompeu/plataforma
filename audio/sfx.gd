@@ -36,6 +36,10 @@ const SOUNDS: Dictionary = {
 	"respawn": {"pitch": 0.0, "voices": 1},
 	"checkpoint": {"pitch": 0.0, "voices": 1},
 	"goal": {"pitch": 0.0, "voices": 1},
+	"record": {"pitch": 0.0, "voices": 1},
+	# Telas
+	"ui_confirm": {"pitch": 0.0, "gap": 0.06, "voices": 1},
+	"ui_pause": {"pitch": 0.0, "voices": 1},
 }
 
 ## Quantas vezes cada som tocou de verdade (os robôs de teste imprimem isso no fim).

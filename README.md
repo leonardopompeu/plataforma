@@ -23,8 +23,9 @@ depois **3 fases que ensinam sem texto**.
 | Pular (segure = mais alto) | **Espaço**, **W**, **seta para cima** ou **K** | **A** (Xbox) / **X** (PlayStation) |
 | Recomeçar a fase (apaga os checkpoints) | **R** | |
 | Números e rastro do pulo | **F1** | |
-| Pular para a próxima fase (inclui as de teste) | **F2** | |
-| Sair | **Esc** | |
+| Pausa (e, no menu, sair) | **Esc** | |
+| Confirmar nas telas | **Espaço** ou **Enter** | **A** / **X** |
+| Pular para a próxima fase (ferramenta: sai da corrida, sem relógio) | **F2** | |
 
 ## Como o pulo funciona
 
@@ -266,12 +267,45 @@ os mais baixos.
 4. Morte: **alta demais / certa / baixa**?
 5. Portal: as cores soam diferentes? **sim / não / nem reparei**
 
+## Menu, tempo e recorde (marco 6)
+
+O jogo abre num menu, com a fase 1 parada atrás. Dali:
+
+- **Jogar** é a **corrida**: as 8 fases seguidas, com relógio e mortes no canto de cima. Entre uma
+  fase e outra aparece por 1,5 s o tempo dela. No fim vem a tela com o tempo total, as mortes e
+  uma linha por fase.
+- **Fases** é o **treino**: escolha uma fase já liberada e jogue só ela. Terminar uma fase (na corrida
+  ou no treino) libera a seguinte e guarda o melhor tempo dela.
+- **Esc** pausa: continuar, recomeçar a fase ou voltar ao menu.
+
+Escolhas e por quê:
+- **O relógio conta ticks de física** (60 por segundo), não o relógio do computador: um engasgo
+  não rouba tempo de ninguém, e o robô mede igual ao jogador. Conta o tempo morto antes de
+  renascer, então morrer custa tempo. A pausa para o relógio.
+- **Recomeçar (R) na corrida não zera nada:** o tempo continua, senão R viraria um jeito de
+  apagar o erro. No treino, R começa uma tentativa nova, com o relógio do zero.
+- **O canto da tela é pequeno e apagado**, porque o jogo ensina sem texto e o olho tem que ficar no
+  personagem. Quem quer bater recorde olha para lá; quem não quer, nem repara.
+- **As telas ignoram teclas por 0,6 s ao aparecer:** quem chega na saída apertando pulo não
+  pula a tela de fim sem querer.
+- **O recorde fica em** `~/.local/share/godot/app_userdata/Plataforma/recorde.cfg` (texto, dá para
+  abrir). A gravação passa por um arquivo temporário: se o jogo fechar no meio, o recorde antigo
+  fica inteiro. Apagar esse arquivo zera tudo e tranca as fases de novo.
+- **3 sons novos, baixinhos:** botão (duas notas subindo), pausa (uma nota) e recorde novo (o
+  arpejo da chegada, uma oitava mais alto).
+
 ## Testes
 
 ```bash
 godot --headless --path . --fixed-fps 60 res://tools/teste_pulo.tscn
 godot --headless --path . --fixed-fps 60 res://tools/teste_fases.tscn
+godot --headless --path . --fixed-fps 60 res://tools/teste_telas.tscn
+godot --path . res://tools/foto_telas.tscn -- /pasta/das/fotos   # com janela: tira foto de cada tela
 ```
+
+`teste_telas` abre o jogo de verdade e confere 15 coisas: menu, relógio, pausa, troca de fase,
+morte e R na corrida, tela de fim com recorde salvo, treino, R no treino e "próxima fase". Usa
+outro arquivo de recorde e o apaga no fim, então o seu recorde fica intacto.
 
 Aperta os botões em ticks exatos e confere: altura e tempo do pulo completo, pulo curto,
 buffer (até 7 ticks antes), soltar o botão antes de tocar o chão (tem que dar pulo curto),
@@ -285,7 +319,11 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 
 | Arquivo | O que faz |
 |---|---|
-| `main.gd` / `main.tscn` | junta fase, personagem, câmera, morte e checkpoints |
+| `main.gd` / `main.tscn` | junta fase, personagem, câmera, morte e checkpoints; decide as telas |
+| `run/run.gd` | a partida em andamento: tempo e mortes da fase e do total |
+| `run/records.gd` | os recordes salvos (melhor corrida, melhor tempo de cada fase) |
+| `ui/game_menus.gd` | as telas: menu, fases, pausa, resultado do treino, fim |
+| `ui/hud.gd` | o canto com fase, tempo e mortes; o cartão de fase terminada |
 | `player/player.gd` | correr e pular: o coração do jogo |
 | `player/player_look.gd` | o desenho do personagem, com achatar e esticar |
 | `level/level.gd` | lê a fase em texto e monta o TileMap, o começo e as bandeiras; acha espinhos |
@@ -294,7 +332,7 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 | `level/goal.gd` | a saída da fase |
 | `level/portal.gd` | o portal: quem entra, para onde sai, com que velocidade |
 | `audio/sfx.gd` | o tocador de sons (autoload `Sfx`): versões, variação de tom, limite de vozes |
-| `tools/gerar_sons.gd` | gera os 18 sons em `sfx/` (rode e depois importe) |
+| `tools/gerar_sons.gd` | gera os 21 sons em `sfx/` (rode e depois importe) |
 | `level/gravity_field.gd` | o desenho das zonas roxas |
 | `level/tiles.tres`, `art/tiles.png` | TileSet e arte dos blocos (gerados) |
 | `levels/*.txt` | as fases (`fase_1` a `fase_8`, mais `fase_teste` e `sala_testes`) |
@@ -304,6 +342,8 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 | `tools/gerar_tiles.gd` | gera a arte e o TileSet |
 | `tools/teste_pulo.*` | teste automático do pulo e das peças da fase |
 | `tools/teste_fases.*` | robô que termina cada fase (com ±6 px de erro) e confere as lições |
+| `tools/teste_telas.*` | teste das telas, do relógio e do recorde |
+| `tools/foto_telas.*` | tira foto de cada tela para conferir o layout |
 
 ## Marcos
 
@@ -322,6 +362,7 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
   **Falta o principal:** ver alguém que nunca jogou passar por elas (marco 7).
 - [x] **5. Som e juice:** 18 sons sintetizados e medidos (veja "O som"), poeira ao virar a
   gravidade, renascer e bater a cabeça, tranco na câmera na queda grande. Falta **ouvir**: lista de escuta.
-- [ ] **6. Menu, fim e tempo** de cada fase.
+- [x] **6. Menu, fim e tempo:** menu, corrida das 8 fases com relógio e mortes, tela de fim com
+  tempo por fase, treino de uma fase, pausa e recorde salvo (veja "Menu, tempo e recorde").
 - [ ] **7. Playtest silencioso:** a 2ª metade da pergunta.
 - [ ] **8. Build** Linux e Windows.

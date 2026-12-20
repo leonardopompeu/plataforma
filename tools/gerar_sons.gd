@@ -52,6 +52,9 @@ func _initialize() -> void:
 	_save("respawn", _respawn(), -28.0)
 	_save("checkpoint", _checkpoint(), -20.0)
 	_save("goal", _goal(), -16.0)
+	_save("record", _record(), -16.0)
+	_save("ui_confirm", _ui_confirm(), -26.0)
+	_save("ui_pause", _ui_pause(), -29.0)
 	print("sons gerados em ", OUT_DIR)
 	quit()
 
@@ -188,6 +191,34 @@ func _goal() -> PackedFloat32Array:
 	for i in notes.size():
 		_add_note(out, i * 0.09, notes[i], 0.08 if i < 3 else 0.3, 0.6)
 	_add_bell(out, 0.27, C6, 2.0, 0.35, 0.2)
+	return out
+
+
+## Recorde novo na tela de fim: o arpejo da chegada subindo mais uma oitava. Toca raramente.
+func _record() -> PackedFloat32Array:
+	var out := _buffer(1.5)
+	var notes: Array[float] = [C5, E5, G5, C6, E5 * 2.0, G5 * 2.0]
+	for i in notes.size():
+		_add_note(out, i * 0.08, notes[i], 0.08 if i < 5 else 0.35, 0.55)
+	_add_bell(out, 0.4, C6, 2.0, 0.45, 0.2)
+	return out
+
+
+# ---------------------------------------------------------------------------------------
+# Telas (baixinhas: quem está no menu não precisa de festa)
+
+## Botão apertado: duas notas subindo (mi, sol), bem curtas.
+func _ui_confirm() -> PackedFloat32Array:
+	var out := _buffer(0.22)
+	_add_note(out, 0.0, E5, 0.03, 0.6)
+	_add_note(out, 0.04, G5, 0.06, 0.6)
+	return out
+
+
+## Pausa: uma nota média, curta.
+func _ui_pause() -> PackedFloat32Array:
+	var out := _buffer(0.18)
+	_add_note(out, 0.0, G4, 0.04, 0.6)
 	return out
 
 

@@ -58,6 +58,7 @@ var _failures: int = 0
 
 
 func _ready() -> void:
+	Main.mode = Main.Mode.DEV  # sem menu, sem relógio, sem mexer no seu recorde
 	_run.call_deferred()
 
 

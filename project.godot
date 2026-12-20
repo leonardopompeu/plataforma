@@ -45,7 +45,7 @@ switch_level={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194333)]
 }
-quit={
+pause={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194305)]
 }
