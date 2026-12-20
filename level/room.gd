@@ -26,7 +26,10 @@ const SOLIDS: Array[Rect2i] = [
 	Rect2i(9, 18, 3, 2),    # degrau de 2 blocos
 	Rect2i(13, 17, 3, 3),   # degrau de 3 blocos (o máximo seguro: o pulo sobe 3,5)
 	Rect2i(18, 14, 4, 1),   # plataforma no ar, 3 blocos acima do degrau de 3
-	Rect2i(19, 9, 2, 1),    # teto baixo sobre ela: pule perto da quina (correção de quina)
+	# Teto baixo sobre ela (pule perto da quina: correção de quina). É uma COLUNA presa ao teto,
+	# não um bloco solto: um bloco solto parecia plataforma, e não dá para alcançar o topo dele
+	# (5 blocos acima). Regra: tudo que parece chão, o jogador vai tentar alcançar.
+	Rect2i(19, 1, 2, 9),
 	Rect2i(29, 17, 3, 1),   # escada de plataformas à direita, 3 em 3 blocos
 	Rect2i(34, 14, 3, 1),
 	Rect2i(29, 11, 3, 1),

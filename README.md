@@ -67,7 +67,12 @@ são velocidade e pontos juntinhos são o topo do pulo. A linha amarela marca a 
 
 Degraus de 1, 2 e 3 blocos (3 é o máximo seguro: o pulo sobe 3,5), uma plataforma no ar com um
 teto baixo em cima (pule perto da quina para sentir a correção), um buraco de 4 blocos e uma escada
-de plataformas de 3 em 3 blocos. Regra das fases: o caminho obrigatório fica **meio bloco abaixo**
+de plataformas de 3 em 3 blocos. O teste automático também confere que todo pulo do caminho é
+alcançável.
+
+**Lição da 1ª partida:** o teto baixo era um bloco solto, igual a uma plataforma, e você tentou
+subir nele (impossível: 5 blocos acima). Virou uma coluna presa ao teto. **Tudo que parece chão,
+o jogador vai tentar alcançar**: nas fases, o que não é para pisar tem que parecer diferente. Regra das fases: o caminho obrigatório fica **meio bloco abaixo**
 do alcance e os buracos **um bloco mais curtos** que o alcance (~5,7 blocos correndo).
 
 ## Experimente agora
@@ -106,9 +111,9 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 ## Marcos
 
 - [x] **1. O brinquedo:** correr e pular numa sala de testes, com coyote, buffer, pulo curto,
-  correção de quina, achatar/esticar, poeira e F1. Teste automático: 8 de 8.
-- [ ] **2. Responder a 1ª metade da pergunta:** você brinca na sala e diz se o pulo é gostoso
-  (e o que mudou nos ajustes).
+  correção de quina, achatar/esticar, poeira e F1. Teste automático: 13 de 13.
+- [x] **2. Responder a 1ª metade da pergunta:** "gostei do pulo, a sensação está boa" (20/12/2026).
+  Só uma "plataforma" inalcançável, que era o teto baixo (veja a lição acima).
 - [ ] **3. TileMap, câmera e checkpoints:** fases maiores que a tela, câmera que segue com
   zona morta e olhar à frente, espinhos e volta ao último checkpoint.
 - [ ] **4. Três fases que ensinam sem texto:** cada uma apresenta uma ideia num lugar seguro,

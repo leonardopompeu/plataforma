@@ -38,6 +38,7 @@ func _run() -> void:
 	await _test_coyote()
 	await _test_no_double_jump()
 	await _test_corner()
+	await _test_reach()
 	print("\n%s" % ("TUDO CERTO" if _failures == 0 else "%d FALHA(S)" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -154,6 +155,33 @@ func _test_corner() -> void:
 	_check("embaixo do meio do teto: bateu (cabeça em y %.0f) e andou %.0f px"
 			% [under.top_y - 20.0, under.shift_x],
 			absf(under.top_y - 20.0 - block_bottom) < 1.0 and under.shift_x == 0.0)
+
+
+func _test_reach() -> void:
+	print("\n== Todo pulo do caminho da sala é alcançável (correndo e pulando direto)")
+	# [de onde sai (x em blocos, topo do chão em blocos), direção, topo do destino, nome]
+	var jumps: Array = [
+		[15.5, 17, 1.0, 14, "degrau de 3 -> plataforma do meio"],
+		[33.5, 20, -1.0, 17, "chão -> escada, 1º degrau"],
+		[31.5, 17, 1.0, 14, "escada, 1º -> 2º"],
+		[34.5, 14, -1.0, 11, "escada, 2º -> 3º"],
+		[31.5, 11, 1.0, 8, "escada, 3º -> 4º"],
+	]
+	for jump: Array in jumps:
+		await _settle(Vector2(jump[0] * TILE, jump[1] * TILE - 20.0))
+		var action: String = "move_right" if jump[2] > 0.0 else "move_left"
+		Input.action_press(action)
+		Input.action_press("jump")
+		var landed_y: float = INF
+		for frame in 90:
+			await _frames(1)
+			if frame > 3 and _player.is_on_floor():
+				landed_y = _player.global_position.y + 20.0
+				break
+		Input.action_release(action)
+		Input.action_release("jump")
+		_check("%s: caiu no topo y = %.1f blocos (alvo %d)" % [jump[4], landed_y / TILE, jump[3]],
+				absf(landed_y - jump[3] * TILE) < 1.0)
 
 
 # --- Ajudantes ---------------------------------------------------------------------
