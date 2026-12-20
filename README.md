@@ -171,6 +171,11 @@ Cada decisão nova tem um teste que faz o contrário e precisa dar errado. Um pr
 não pegava, achado olhando o mapa: na fase 6, errar a última mola deixava você preso num buraco de
 1 bloco (só saía com R). Fechado.
 
+**Resultado da 4ª partida:** o pulo alto da mola foi descoberto **sozinho**, sem nenhum texto: o
+muro de 9 ensinou. Onde mais morreu: o corredor da fase 1 com espinhos no teto e no chão ("não é
+difícil, eu é que erro"). É o lugar certo para morrer: o checkpoint fica logo antes, então errar
+custa poucos segundos.
+
 ### Fases 6 a 8: salas-puzzle (pedido depois da 2ª partida: "fácil, faltou puzzle com etapas")
 
 Cada uma é **uma tela só**: a saída está à vista desde o começo, e o problema é descobrir o caminho.
