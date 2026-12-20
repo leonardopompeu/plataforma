@@ -12,8 +12,12 @@ extends RefCounted
 ##
 ## Fase terminada pelo menos uma vez = fase liberada no menu "Fases" (a próxima também).
 
-static var path: String = "user://recorde.cfg"
+## Com "-- --playtest" na linha de comando, usa um recorde separado e vazio: quem nunca
+## jogou vê o jogo como novo (sem recorde, fases trancadas) e o SEU recorde fica intacto.
+static var path: String = "user://recorde_playtest.cfg" \
+		if OS.get_cmdline_user_args().has("--playtest") else "user://recorde.cfg"
 const VERSION: int = 1
+static var _fresh_done: bool = false
 const LEVEL_COUNT: int = 8
 
 
@@ -56,6 +60,14 @@ static func submit_run(ticks: int, deaths: int) -> bool:
 		data.best_run_deaths = deaths
 	_save(data)
 	return is_record
+
+
+## No modo playtest, cada vez que o jogo ABRE começa do zero (testador novo = jogo novo).
+static func start_fresh_if_playtest() -> void:
+	if _fresh_done or not OS.get_cmdline_user_args().has("--playtest"):
+		return
+	_fresh_done = true
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 static func unlocked(data: Dictionary, index: int) -> bool:

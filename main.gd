@@ -45,6 +45,7 @@ var hud: Hud
 
 
 func _ready() -> void:
+	Records.start_fresh_if_playtest()
 	if mode == Mode.MENU:
 		level_path = CAMPAIGN[0]
 	level.load_file(level_path)
@@ -76,6 +77,7 @@ func _ready() -> void:
 	if mode == Mode.PLAY:
 		hud = Hud.new()
 		add_child(hud)
+		SessionLog.write("entrou", player.global_position)
 	menus = GameMenus.new()
 	add_child(menus)
 	menus.play_pressed.connect(_on_play)
@@ -120,6 +122,7 @@ func _on_resume() -> void:
 func _on_restart_pressed() -> void:
 	match menus.screen:
 		GameMenus.Screen.PAUSE:
+			SessionLog.write("recomecou", player.global_position)
 			Run.restart_level()
 			_go(Mode.PLAY, level_path)
 		GameMenus.Screen.PRACTICE_DONE:
@@ -132,6 +135,8 @@ func _on_menu_pressed() -> void:
 	if menus.screen == GameMenus.Screen.LEVELS:
 		menus.show_menu(Records.load_data())
 	else:
+		if menus.screen == GameMenus.Screen.PAUSE:
+			SessionLog.write("saiu", player.global_position)
 		_go(Mode.MENU, CAMPAIGN[0])
 
 
@@ -147,12 +152,13 @@ func _physics_process(_delta: float) -> void:
 		return
 	if mode == Mode.PLAY and not finished:
 		Run.level_ticks += 1  # conta também o tempo morto: morrer custa tempo
+		SessionLog.tick()
 	if dead or finished:
 		return
 	var fell_out: bool = player.global_position.y > level.bounds().end.y + 64.0 \
 			or player.global_position.y < level.bounds().position.y - 64.0
 	if fell_out or level.touches_hazard(player.hurtbox()):
-		_die()
+		_die("queda" if fell_out else "espinho")
 		return
 	# Zona roxa: gravidade para cima enquanto o centro do corpo estiver nela.
 	player.gravity_sign = -1.0 if level.in_field(player.global_position) else 1.0
@@ -188,11 +194,12 @@ func _check_portals() -> void:
 		return
 
 
-func _die() -> void:
+func _die(cause: String = "") -> void:
 	dead = true
 	deaths += 1
 	if mode == Mode.PLAY:
 		Run.level_deaths += 1
+		SessionLog.write("morte", player.global_position, cause)
 	Dust.spawn(self, player.global_position, 16, 260.0, COLOR_DEATH, 0.5)
 	camera.trauma = 0.6
 	Sfx.play("death")
@@ -213,6 +220,8 @@ func _die() -> void:
 
 func _on_checkpoint_reached(checkpoint: Checkpoint) -> void:
 	_respawn_point = checkpoint.global_position - Vector2(0, 20)  # centro do corpo
+	if mode == Mode.PLAY:
+		SessionLog.write("checkpoint", _respawn_point)
 	Sfx.play("checkpoint")
 	Dust.spawn(self, checkpoint.global_position + Vector2(0, -50), 10, 120.0, Checkpoint.COLOR_ON)
 
@@ -229,6 +238,7 @@ func _on_goal_reached() -> void:
 			level_path = CAMPAIGN[(dev_index + 1) % CAMPAIGN.size()]
 		get_tree().reload_current_scene()
 		return
+	SessionLog.write("chegou", player.global_position, Run.format_ticks(Run.level_ticks))
 	hud.frozen = true  # o canto mostra o tempo final desta fase, não o da próxima
 	var index: int = Run.level_index
 	var result: Dictionary = Run.finish_level(Records.submit_level(index, Run.level_ticks))
@@ -264,6 +274,8 @@ func _on_landed(fall_speed: float) -> void:
 
 ## R: recomeça a fase do zero (checkpoints apagados). Na corrida o relógio continua.
 func restart_level() -> void:
+	if mode == Mode.PLAY:
+		SessionLog.write("recomecou", player.global_position)
 	Run.restart_level()
 	get_tree().reload_current_scene()
 

@@ -323,6 +323,7 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 | `run/run.gd` | a partida em andamento: tempo e mortes da fase e do total |
 | `run/records.gd` | os recordes salvos (melhor corrida, melhor tempo de cada fase) |
 | `ui/game_menus.gd` | as telas: menu, fases, pausa, resultado do treino, fim |
+| `run/session_log.gd` | o diário do playtest: cada morte, checkpoint, R e chegada num CSV |
 | `ui/hud.gd` | o canto com fase, tempo e mortes; o cartão de fase terminada |
 | `player/player.gd` | correr e pular: o coração do jogo |
 | `player/player_look.gd` | o desenho do personagem, com achatar e esticar |
@@ -344,6 +345,8 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 | `tools/teste_fases.*` | robô que termina cada fase (com ±6 px de erro) e confere as lições |
 | `tools/teste_telas.*` | teste das telas, do relógio e do recorde |
 | `tools/foto_telas.*` | tira foto de cada tela para conferir o layout |
+| `tools/mapa_mortes.gd` | lê o diário de uma sessão e desenha as fases com as mortes marcadas |
+| `PLAYTEST.md` | roteiro do playtest silencioso |
 
 ## Marcos
 
@@ -364,5 +367,7 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
   gravidade, renascer e bater a cabeça, tranco na câmera na queda grande. Falta **ouvir**: lista de escuta.
 - [x] **6. Menu, fim e tempo:** menu, corrida das 8 fases com relógio e mortes, tela de fim com
   tempo por fase, treino de uma fase, pausa e recorde salvo (veja "Menu, tempo e recorde").
-- [ ] **7. Playtest silencioso:** a 2ª metade da pergunta.
+- [ ] **7. Playtest silencioso:** a 2ª metade da pergunta. Pronto para fazer: roteiro em
+  `PLAYTEST.md`, modo `-- --playtest` (jogo como novo, seu recorde intacto) e o diário de sessão
+  com mapa de mortes (`tools/mapa_mortes.gd`). **Falta:** alguém de fora jogar.
 - [ ] **8. Build** Linux e Windows.

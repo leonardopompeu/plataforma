@@ -23,6 +23,7 @@ func _ready() -> void:
 		get_tree().root.add_child.call_deferred((get_script() as GDScript).new())
 		return
 	Records.path = TEST_RECORDS
+	SessionLog.dir = "user://teste_sessoes"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_RECORDS))
 	_run.call_deferred()
 
@@ -113,6 +114,13 @@ func _run() -> void:
 	_check("Próxima fase abre a fase 3 no treino", Main.level_path == Main.CAMPAIGN[2]
 			and Run.kind == Run.Kind.PRACTICE and Run.level_index == 2)
 
+	print("\n== Diário da sessão (para o mapa de mortes)")
+	var log_text: String = FileAccess.get_file_as_string(SessionLog.path())
+	_check("o diário gravou entradas, a morte (queda), o R e as chegadas",
+			log_text.contains(",morte,") and log_text.contains(",queda") and log_text.contains(",recomecou,")
+			and log_text.count(",chegou,") == 3 and log_text.contains(",treino,"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SessionLog.path()))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SessionLog.dir))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_RECORDS))
 	print("\n%s" % ("TUDO CERTO" if _failures == 0 else "%d FALHA(S)" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
