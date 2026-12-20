@@ -6,10 +6,12 @@ extends Node2D
 static var level_path: String = "res://levels/fase_1.txt"
 ## As fases do jogo, em ordem. A saída de uma abre a próxima.
 const CAMPAIGN: Array[String] = ["res://levels/fase_1.txt", "res://levels/fase_2.txt",
-		"res://levels/fase_3.txt", "res://levels/fase_4.txt", "res://levels/fase_5.txt"]
+		"res://levels/fase_3.txt", "res://levels/fase_4.txt", "res://levels/fase_5.txt",
+		"res://levels/fase_6.txt", "res://levels/fase_7.txt", "res://levels/fase_8.txt"]
 ## F2 passa por todas, incluindo as de teste.
 const LEVELS: Array[String] = ["res://levels/fase_1.txt", "res://levels/fase_2.txt",
 		"res://levels/fase_3.txt", "res://levels/fase_4.txt", "res://levels/fase_5.txt",
+		"res://levels/fase_6.txt", "res://levels/fase_7.txt", "res://levels/fase_8.txt",
 		"res://levels/fase_teste.txt", "res://levels/sala_testes.txt"]
 const COLOR_DEATH := Color(0.98, 0.78, 0.35)
 

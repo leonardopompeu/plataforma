@@ -147,6 +147,23 @@ só aparece em 1 lugar"); chão curto demais entre o muro e os espinhos para pul
 e de novo a **armadilha cega**, agora de cabeça para baixo: quem pulava para dentro da zona "caía" no
 teto bem em cima dos espinhos do teto.
 
+### Fases 6 a 8: salas-puzzle (pedido depois da 2ª partida: "fácil, faltou puzzle com etapas")
+
+Cada uma é **uma tela só**: a saída está à vista desde o começo, e o problema é descobrir o caminho.
+
+| Fase | Nome | O caminho |
+|---|---|---|
+| 6 | Embalo | mola → poleiro alto → cair no buraco-portal → sair voando do pilar → 2ª mola → saída |
+| 7 | De cabeça para baixo | o portal está **no teto**, dentro da zona roxa. Andar pelo teto até ele = sair devagar e cair nos espinhos. Pular **embaixo** dele e "cair para cima" = voar até a plataforma |
+| 8 | Tudo junto | ponte que desmorona → mola para a faixa roxa no alto → andar **para trás** pelo teto, pulando um espinho → portal no teto que atravessa a coluna → cair na prateleira da saída |
+
+A fase 7 só virou puzzle na segunda versão: na primeira, o robô mostrou que mesmo saindo devagar
+do portal dava para correr no ar até a plataforma. A plataforma foi para longe o bastante (5 blocos
+de espinhos) para que só o voo rápido chegue; o teste confere que o jeito "óbvio" falha.
+
+O robô agora sabe **parar** e **virar** (inclusive "vira quando estiver no teto"), porque essas
+salas pedem isso.
+
 **Como se lê sem texto:** espinho é vermelho e pontudo; mola é amarela com uma mola desenhada;
 o bloco que desmorona é de outra cor e **rachado**, e **treme** quando você pisa (0,5 s de aviso);
 a saída é a única coisa que brilha. Bandeiras ficam verdes quando você passa. Portal: buraco
@@ -213,7 +230,7 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
 | `level/portal.gd` | o portal: quem entra, para onde sai, com que velocidade |
 | `level/gravity_field.gd` | o desenho das zonas roxas |
 | `level/tiles.tres`, `art/tiles.png` | TileSet e arte dos blocos (gerados) |
-| `levels/*.txt` | as fases (`fase_1` a `fase_5`, mais `fase_teste` e `sala_testes`) |
+| `levels/*.txt` | as fases (`fase_1` a `fase_8`, mais `fase_teste` e `sala_testes`) |
 | `camera/follow_camera.gd` | câmera que olha à frente e não pula junto |
 | `fx/dust.gd` | poeirinha ao pular, aterrissar e morrer |
 | `ui/debug_overlay.gd` | F1: números e rastro do pulo |
@@ -232,8 +249,9 @@ calculadora da skill: `jump_tuner.py --height 3.5 --apex-time 0.35 --tile 32 --i
   **Para a build (marco 8):** os `.txt` não são recursos do Godot; incluir `levels/*.txt` no
   `include_filter` da exportação, senão as fases não vão junto.
 - [x] **4. Fases que ensinam sem texto:** pular, mola, bloco que desmorona, e depois da sua
-  partida, **portais** e **gravidade invertida** (fases 4 e 5). O robô termina as cinco com ±6 px de
-  erro e confirma as lições (pulo curto, não parar na ponte, velocidade no portal, pulo invertido).
+  partida, **portais** e **gravidade invertida** (fases 4 e 5), e três **salas-puzzle** que combinam
+  tudo (fases 6 a 8). O robô termina as oito com ±6 px de erro e confirma as lições (pulo curto, não
+  parar na ponte, velocidade no portal, pulo invertido, e que o jeito óbvio da fase 7 falha).
   **Falta o principal:** ver alguém que nunca jogou passar por elas (marco 7).
 - [ ] **5. Som e juice** do pulo, da aterrissagem e da morte.
 - [ ] **6. Menu, fim e tempo** de cada fase.
