@@ -57,7 +57,7 @@ func _physics_process(_delta: float) -> void:
 			"último pulo: %.2f blocos, topo em %.2f s" % [player.last_jump_height_tiles,
 					player.last_jump_apex_sec],
 			"coyote %d ticks · buffer %d ticks" % [player.coyote_ticks(), player.buffer_ticks()],
-			"F1 esconde · R volta ao começo",
+			"F1 esconde · F2 troca de fase · R recomeça",
 		])
 		queue_redraw()
 

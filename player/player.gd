@@ -90,6 +90,14 @@ func reset_at(where: Vector2) -> void:
 	velocity = Vector2.ZERO
 	_last_ground_tick = NEVER
 	_last_press_tick = NEVER
+	_jump_start_tick = NEVER
+	reset_physics_interpolation()  # teletransporte: não desenha o caminho entre os dois lugares
+
+
+## A caixa que morre ao encostar num espinho: 3 px MENOR que o corpo de cada lado.
+## Raspar de leve não mata; o jogador sente que "foi por pouco", não que "foi injusto".
+func hurtbox() -> Rect2:
+	return Rect2(global_position - Vector2(12, 20), Vector2(24, 40)).grow(-3.0)
 
 
 func coyote_ticks() -> int:

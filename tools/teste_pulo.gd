@@ -23,11 +23,18 @@ var _jumps: int = 0
 
 
 func _ready() -> void:
+	_load_level("res://levels/sala_testes.txt")
+	_run.call_deferred()
+
+
+func _load_level(path: String) -> void:
+	if _main:
+		_main.free()
+	Main.level_path = path
 	_main = load("res://main.tscn").instantiate()
 	add_child(_main)
 	_player = _main.player
 	_player.jumped.connect(func() -> void: _jumps += 1)
-	_run.call_deferred()
 
 
 func _run() -> void:
@@ -39,6 +46,9 @@ func _run() -> void:
 	await _test_no_double_jump()
 	await _test_corner()
 	await _test_reach()
+	_load_level("res://levels/fase_teste.txt")
+	await _frames(5)
+	await _test_level()
 	print("\n%s" % ("TUDO CERTO" if _failures == 0 else "%d FALHA(S)" % _failures))
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -47,12 +57,12 @@ func _run() -> void:
 
 func _test_full_and_tap(csv_path: String) -> void:
 	print("\n== Pulo completo e pulo curto")
-	var full: Dictionary = await _measure_jump(Room.SPAWN, 0, csv_path)
+	var full: Dictionary = await _measure_jump(_main.level.spawn, 0, csv_path)
 	_check("pulo completo sobe %.2f blocos em %.3f s (alvo %.2f em %.3f)" % [full.height,
 			full.apex_sec, _player.jump_height_tiles, _player.apex_time_sec],
 			absf(full.height - _player.jump_height_tiles) < 0.05 * _player.jump_height_tiles
 			and absf(full.apex_sec - _player.apex_time_sec) < 0.05 * _player.apex_time_sec)
-	var tap: Dictionary = await _measure_jump(Room.SPAWN, 1)
+	var tap: Dictionary = await _measure_jump(_main.level.spawn, 1)
 	var ratio: float = tap.height / full.height
 	_check("toque de 1 tick sobe %.2f blocos (%d%% do completo; bom: 15 a 60%%)" % [tap.height,
 			roundi(ratio * 100)], ratio > 0.15 and ratio < 0.6)
@@ -60,7 +70,7 @@ func _test_full_and_tap(csv_path: String) -> void:
 
 func _test_buffer() -> void:
 	print("\n== Buffer (apertar ANTES de tocar o chão)")
-	var drop := Vector2(Room.SPAWN.x, FLOOR_Y - 20.0 - 3.0 * TILE)  # 3 blocos acima do chão
+	var drop := Vector2(_main.level.spawn.x, FLOOR_Y - 20.0 - 3.0 * TILE)  # 3 blocos acima do chão
 	# Referência: cai sem apertar nada; em que tick o chão aparece?
 	await _settle_in_air(drop)
 	# (Espera pelo menos 1 tick: logo depois do teletransporte, is_on_floor() ainda lembra
@@ -124,7 +134,7 @@ func _test_coyote() -> void:
 
 func _test_no_double_jump() -> void:
 	print("\n== Sem pulo duplo dentro da janela de coyote")
-	await _settle(Room.SPAWN)
+	await _settle(_main.level.spawn)
 	var before: int = _jumps
 	Input.action_press("jump")
 	await _frames(2)
@@ -182,6 +192,87 @@ func _test_reach() -> void:
 		Input.action_release("jump")
 		_check("%s: caiu no topo y = %.1f blocos (alvo %d)" % [jump[4], landed_y / TILE, jump[3]],
 				absf(landed_y - jump[3] * TILE) < 1.0)
+
+
+func _test_level() -> void:
+	print("\n== Fase de teste (TileMap, espinhos, buraco, checkpoints)")
+	var ground_y: float = 26.0 * TILE - 20.0
+	# Correr sobre o chão de blocos 32x32 lado a lado: não pode enganchar nas emendas.
+	await _settle(Vector2(1.5 * TILE, ground_y))
+	Input.action_press("move_right")
+	var slowest: float = INF
+	for frame in 60:
+		await _frames(1)
+		if frame > 10:
+			slowest = minf(slowest, _player.velocity.x)
+	Input.action_release("move_right")
+	_check("correndo sobre 9 emendas de blocos, a velocidade nunca caiu (mínima %.0f de %.0f px/s)"
+			% [slowest, _player.run_speed_tiles * TILE], slowest > _player.run_speed_tiles * TILE - 1.0)
+
+	# Espinhos (x 14-17): de pé em cima, morre. Ao lado, encostando na casa vizinha, não.
+	_main.deaths = 0
+	await _settle(Vector2(15.5 * TILE, ground_y))
+	await _frames(40)
+	_check("parado em cima dos espinhos: morreu e voltou ao começo (mortes = %d, x = %.0f)"
+			% [_main.deaths, _player.global_position.x / TILE],
+			_main.deaths == 1 and absf(_player.global_position.x - _main.level.spawn.x) < 1.0)
+	_main.deaths = 0
+	await _settle(Vector2(13.0 * TILE - 2.0, ground_y))  # corpo invade 10 px a casa do espinho
+	await _frames(20)
+	_check("raspando a lateral do espinho (10 px dentro da casa): não morreu (mortes = %d)"
+			% _main.deaths, _main.deaths == 0)
+
+	# Checkpoint em x = 22, depois cair no buraco (x 27-30): volta para o checkpoint.
+	_main.deaths = 0
+	await _settle(Vector2(20.5 * TILE, ground_y))
+	Input.action_press("move_right")
+	for frame in 80:
+		await _frames(1)
+	Input.action_release("move_right")
+	await _frames(40)
+	_check("passou pelo checkpoint e caiu no buraco: morreu e voltou à bandeira (mortes = %d, x = %.1f)"
+			% [_main.deaths, _player.global_position.x / TILE],
+			_main.deaths == 1 and absf(_player.global_position.x - 22.5 * TILE) < 1.0)
+
+	# Todos os pulos obrigatórios da fase, correndo e pulando direto.
+	var jumps: Array = [
+		[13.4, 26, 1.0, 26, "por cima dos espinhos (saindo da beirada)", 18.0],
+		[26.6, 26, 1.0, 26, "por cima do buraco (saindo da beirada)", 31.0],
+		[34.5, 26, 1.0, 23, "escadaria, 1º degrau", 36.0],
+		[38.5, 23, 1.0, 20, "escadaria, 2º degrau", 40.0],
+		[42.5, 20, 1.0, 17, "escadaria, platô", 44.0],
+		[61.5, 17, 1.0, 22, "platô -> 1ª plataforma sobre os espinhos", 64.0],
+		[66.5, 22, 1.0, 22, "1ª -> 2ª plataforma", 69.0],
+		[71.5, 22, 1.0, 26, "2ª plataforma -> chão depois dos espinhos", 75.0],
+		[83.5, 26, 1.0, 23, "zigue-zague 1", 86.0],
+		[88.5, 23, 1.0, 20, "zigue-zague 2", 91.0],
+		[91.5, 20, -1.0, 17, "zigue-zague 3", 0.0],
+		[88.5, 17, 1.0, 14, "zigue-zague 4", 91.0],
+		[93.5, 14, 1.0, 14, "zigue-zague -> topo final", 96.0],
+	]
+	for jump: Array in jumps:
+		await _jump_to(jump)
+
+
+## Pulo [x de saída, chão de saída, direção, chão de chegada, nome, x mínimo (ou máximo, à esquerda)].
+func _jump_to(jump: Array) -> void:
+	_main.deaths = 0
+	await _settle(Vector2(jump[0] * TILE, jump[1] * TILE - 20.0))
+	var action: String = "move_right" if jump[2] > 0.0 else "move_left"
+	Input.action_press(action)
+	Input.action_press("jump")
+	var landed := Vector2(INF, INF)
+	for frame in 120:
+		await _frames(1)
+		if frame > 3 and _player.is_on_floor():
+			landed = _player.global_position + Vector2(0, 20)
+			break
+	Input.action_release(action)
+	Input.action_release("jump")
+	var past: bool = landed.x >= jump[5] * TILE if jump[2] > 0.0 else landed.x <= 89.0 * TILE
+	_check("%s: caiu em y = %.1f, x = %.1f blocos (alvo y = %d)" % [jump[4], landed.y / TILE,
+			landed.x / TILE, jump[3]], absf(landed.y - jump[3] * TILE) < 1.0 and past
+			and _main.deaths == 0)
 
 
 # --- Ajudantes ---------------------------------------------------------------------
@@ -245,7 +336,7 @@ func _settle(where: Vector2) -> void:
 func _settle_in_air(where: Vector2) -> void:
 	for action in ["jump", "move_left", "move_right"]:
 		Input.action_release(action)
-	await _settle(Room.SPAWN)
+	await _settle(_main.level.spawn)
 	_player.reset_at(where)
 
 

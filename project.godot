@@ -37,6 +37,10 @@ debug={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194332)]
 }
+switch_level={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194333)]
+}
 quit={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194305)]
@@ -50,6 +54,7 @@ quit={
 [physics]
 
 common/physics_ticks_per_second=60
+common/physics_interpolation=true
 
 [rendering]
 
